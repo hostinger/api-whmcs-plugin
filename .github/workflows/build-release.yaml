@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: fireactions-c2-m4
 
     steps:
       - name: Repo checkout
