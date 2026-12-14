@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: fireactions-c2-m4
+    runs-on: github-public-c2-m8
 
     steps:
       - name: Repo checkout
