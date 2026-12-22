@@ -30,6 +30,10 @@ composer install --working-dir="$work" --no-dev --prefer-dist --no-autoloader --
 
 cp "$module/composer.json" "$module/composer.lock" "$work/build/"
 composer dump-autoload --working-dir="$work/build" --no-dev --classmap-authoritative --no-interaction --quiet
+# php-scoper's own autoload wrapper is never loaded: the module requires
+# vendor/autoload.php.
+rm "$work/build/vendor/scoper-autoload.php"
+
 # Composer writes its runtime version data at install, not on dump-autoload,
 # and the classmap points at it. It stays unprefixed, as Composer shares it.
 cp "$work/vendor/composer/InstalledVersions.php" "$work/vendor/composer/installed.php" "$work/build/vendor/composer/"
