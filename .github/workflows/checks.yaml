@@ -11,6 +11,7 @@ permissions:
 jobs:
   module:
     runs-on: github-public-c2-m8
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

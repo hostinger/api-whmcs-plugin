@@ -4,18 +4,26 @@ on:
     branches:
       - main
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  # Runs the repository's code with a read-only token.
   build:
     runs-on: github-public-c2-m8
+    timeout-minutes: 15
+    permissions:
+      contents: read
 
     steps:
       - name: Repo checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      # Build before the tag so a failed build publishes nothing.
       - name: Set up PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
@@ -29,6 +37,27 @@ jobs:
       - name: Mocked smoke test against the built vendor/
         run: php tests/smoke/smoke.php
 
+      - name: Upload the release zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hostinger-whmcs-module
+          path: hostinger-whmcs-module.zip
+          if-no-files-found: error
+
+  # Tags and publishes only after the build passed; runs no repository code.
+  release:
+    needs: build
+    runs-on: github-public-c2-m8
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download the release zip
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hostinger-whmcs-module
+
       - name: Bump version and push tag
         id: bump
         uses: mathieudutour/github-tag-action@a22cf08638b34d5badda920f9daf6e72c477b07b # v6.2
@@ -39,6 +68,7 @@ jobs:
       - uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
           tag: ${{ steps.bump.outputs.new_tag }}
+          commit: ${{ github.sha }}
           generateReleaseNotes: true
           artifacts: hostinger-whmcs-module.zip
           artifactContentType: application/zip
