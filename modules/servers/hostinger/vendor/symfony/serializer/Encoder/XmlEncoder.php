@@ -13,6 +13,7 @@ namespace Symfony\Component\Serializer\Encoder;
 
 use Symfony\Component\Serializer\Exception\BadMethodCallException;
 use Symfony\Component\Serializer\Exception\NotEncodableValueException;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerAwareInterface;
 use Symfony\Component\Serializer\SerializerAwareTrait;
 
@@ -59,6 +60,10 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
     public const TYPE_CAST_ATTRIBUTES = 'xml_type_cast_attributes';
     public const VERSION = 'xml_version';
     public const CDATA_WRAPPING = 'cdata_wrapping';
+    public const CDATA_WRAPPING_NAME_PATTERN = 'cdata_wrapping_name_pattern';
+    public const CDATA_WRAPPING_PATTERN = 'cdata_wrapping_pattern';
+    public const IGNORE_EMPTY_ATTRIBUTES = 'ignore_empty_attributes';
+    public const PRESERVE_NUMERIC_KEYS = 'preserve_numeric_keys';
 
     private array $defaultContext = [
         self::AS_COLLECTION => false,
@@ -70,6 +75,10 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
         self::ROOT_NODE_NAME => 'response',
         self::TYPE_CAST_ATTRIBUTES => true,
         self::CDATA_WRAPPING => true,
+        self::CDATA_WRAPPING_NAME_PATTERN => false,
+        self::CDATA_WRAPPING_PATTERN => '/[<>&]/',
+        self::IGNORE_EMPTY_ATTRIBUTES => false,
+        self::PRESERVE_NUMERIC_KEYS => false,
     ];
 
     public function __construct(array $defaultContext = [])
@@ -82,7 +91,7 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
         $encoderIgnoredNodeTypes = $context[self::ENCODER_IGNORED_NODE_TYPES] ?? $this->defaultContext[self::ENCODER_IGNORED_NODE_TYPES];
         $ignorePiNode = \in_array(\XML_PI_NODE, $encoderIgnoredNodeTypes, true);
         if ($data instanceof \DOMDocument) {
-            return $data->saveXML($ignorePiNode ? $data->documentElement : null);
+            return $this->saveXml($data, $ignorePiNode ? $data->documentElement : null);
         }
 
         $xmlRootNodeName = $context[self::ROOT_NODE_NAME] ?? $this->defaultContext[self::ROOT_NODE_NAME];
@@ -97,13 +106,18 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
             $this->appendNode($dom, $data, $format, $context, $xmlRootNodeName);
         }
 
-        return $dom->saveXML($ignorePiNode ? $dom->documentElement : null, $context[self::SAVE_OPTIONS] ?? $this->defaultContext[self::SAVE_OPTIONS]);
+        return $this->saveXml($dom, $ignorePiNode ? $dom->documentElement : null, $context[self::SAVE_OPTIONS] ?? $this->defaultContext[self::SAVE_OPTIONS]);
     }
 
     public function decode(string $data, string $format, array $context = []): mixed
     {
         if ('' === trim($data)) {
             throw new NotEncodableValueException('Invalid XML data, it cannot be empty.');
+        }
+
+        $decoderIgnoredNodeTypes = $context[self::DECODER_IGNORED_NODE_TYPES] ?? $this->defaultContext[self::DECODER_IGNORED_NODE_TYPES];
+        if (!\in_array(\XML_DOCUMENT_TYPE_NODE, $decoderIgnoredNodeTypes, true) && self::hasDocumentType($data)) {
+            throw new NotEncodableValueException('Document types are not allowed.');
         }
 
         $internalErrors = libxml_use_internal_errors(true);
@@ -121,7 +135,6 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
         }
 
         $rootNode = null;
-        $decoderIgnoredNodeTypes = $context[self::DECODER_IGNORED_NODE_TYPES] ?? $this->defaultContext[self::DECODER_IGNORED_NODE_TYPES];
         foreach ($dom->childNodes as $child) {
             if (\in_array($child->nodeType, $decoderIgnoredNodeTypes, true)) {
                 continue;
@@ -134,7 +147,9 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
             }
         }
 
-        // todo: throw an exception if the root node name is not correctly configured (bc)
+        if (!$rootNode) {
+            throw new NotEncodableValueException('Invalid XML data, it does not contain a root node.');
+        }
 
         if ($rootNode->hasChildNodes()) {
             $data = $this->parseXml($rootNode, $context);
@@ -150,9 +165,8 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
         }
 
         $data = array_merge($this->parseXmlAttributes($rootNode, $context), ['#' => $rootNode->nodeValue]);
-        $data = $this->addXmlNamespaces($data, $rootNode, $dom);
 
-        return $data;
+        return $this->addXmlNamespaces($data, $rootNode, $dom);
     }
 
     public function supportsEncoding(string $format): bool
@@ -196,17 +210,18 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
 
     final protected function appendDocumentFragment(\DOMNode $node, \DOMDocumentFragment $fragment): bool
     {
-        if ($fragment instanceof \DOMDocumentFragment) {
-            $node->appendChild($fragment);
+        $node->appendChild($fragment);
 
-            return true;
-        }
-
-        return false;
+        return true;
     }
 
     final protected function appendComment(\DOMNode $node, string $data): bool
     {
+        // comments are written as is: "-->" would end the comment and turn what follows into markup
+        if (str_contains($data, '--') || str_ends_with($data, '-')) {
+            throw new NotEncodableValueException('An XML comment cannot contain "--" nor end with "-".');
+        }
+
         $node->appendChild($node->ownerDocument->createComment($data));
 
         return true;
@@ -217,9 +232,12 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
      */
     final protected function isElementNameValid(string $name): bool
     {
-        return $name
-            && !str_contains($name, ' ')
-            && preg_match('#^[\pL_][\pL0-9._:-]*$#ui', $name);
+        if (preg_match('#^[a-zA-Z_][a-zA-Z0-9._-]*(?::[a-zA-Z_][a-zA-Z0-9._-]*)?$#D', $name)) {
+            return true;
+        }
+
+        // \pL also matches letters that XML names don't allow, like "µ"
+        return preg_match('#^[\pL_][\pL0-9._:-]*$#ui', $name) && $this->canCreateElement(new \DOMDocument(), $name);
     }
 
     /**
@@ -231,7 +249,7 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
 
         $value = $this->parseXmlValue($node, $context);
 
-        if (!\count($data)) {
+        if (!$data) {
             return $value;
         }
 
@@ -294,7 +312,7 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
             return $node->nodeValue;
         }
 
-        if (1 === $node->childNodes->length && \in_array($node->firstChild->nodeType, [\XML_TEXT_NODE, \XML_CDATA_SECTION_NODE])) {
+        if (1 === $node->childNodes->length && \in_array($node->firstChild->nodeType, [\XML_TEXT_NODE, \XML_CDATA_SECTION_NODE], true)) {
             return $node->firstChild->nodeValue;
         }
 
@@ -308,7 +326,7 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
             $val = $this->parseXml($subnode, $context);
 
             if ('item' === $subnode->nodeName && isset($val['@key'])) {
-                $value[$val['@key']] = $val['#'] ?? $val;
+                $value[$val['@key']] = 2 === \count($val) && isset($val['#']) ? $val['#'] : $val;
             } else {
                 $value[$subnode->nodeName][] = $val;
             }
@@ -326,6 +344,18 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
 
     private function addXmlNamespaces(array $data, \DOMNode $node, \DOMDocument $document): array
     {
+        if (\extension_loaded('simplexml')) {
+            // the "namespace::*" XPath query takes quadratic time in the number of declarations
+            foreach (array_reverse(simplexml_import_dom($node)->getDocNamespaces(false, false), true) as $prefix => $uri) {
+                // older versions of libxml keep "&" as "&#38;" in namespace URIs
+                $data['' === $prefix ? '@xmlns' : '@xmlns:'.$prefix] = '' === $uri ? null : str_replace('&#38;', '&', $uri);
+            }
+
+            unset($data['@xmlns:xml']);
+
+            return $data;
+        }
+
         $xpath = new \DOMXPath($document);
 
         foreach ($xpath->query('namespace::*', $node) as $nsNode) {
@@ -346,6 +376,7 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
     {
         $append = true;
         $removeEmptyTags = $context[self::REMOVE_EMPTY_TAGS] ?? $this->defaultContext[self::REMOVE_EMPTY_TAGS] ?? false;
+        $preserveNumericKeys = $context[self::PRESERVE_NUMERIC_KEYS] ?? $this->defaultContext[self::PRESERVE_NUMERIC_KEYS] ?? false;
         $encoderIgnoredNodeTypes = $context[self::ENCODER_IGNORED_NODE_TYPES] ?? $this->defaultContext[self::ENCODER_IGNORED_NODE_TYPES];
 
         if (\is_array($data) || ($data instanceof \Traversable && (null === $this->serializer || !$this->serializer->supportsNormalization($data, $format)))) {
@@ -358,6 +389,13 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
                     if (\is_bool($data)) {
                         $data = (int) $data;
                     }
+
+                    if ($context[self::IGNORE_EMPTY_ATTRIBUTES] ?? $this->defaultContext[self::IGNORE_EMPTY_ATTRIBUTES]) {
+                        if (null === $data || '' === $data) {
+                            continue;
+                        }
+                    }
+
                     $parentNode->setAttribute($attributeName, $data);
                 } elseif ('#' === $key) {
                     $append = $this->selectNodeType($parentNode, $data, $format, $context);
@@ -365,9 +403,9 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
                     if (!\in_array(\XML_COMMENT_NODE, $encoderIgnoredNodeTypes, true)) {
                         $append = $this->appendComment($parentNode, $data);
                     }
-                } elseif (\is_array($data) && false === is_numeric($key)) {
+                } elseif (\is_array($data) && !is_numeric($key) && ($this->isElementNameValid($key) || $this->canCreateElement($parentNode->ownerDocument, $key))) {
                     // Is this array fully numeric keys?
-                    if (ctype_digit(implode('', array_keys($data)))) {
+                    if (!$preserveNumericKeys && $data && null === array_find_key($data, static fn ($v, $k) => \is_string($k))) {
                         /*
                          * Create nodes to append to $parentNode based on the $key of this array
                          * Produces <xml><item>0</item><item>1</item></xml>
@@ -391,7 +429,7 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
 
         if (\is_object($data)) {
             if (null === $this->serializer) {
-                throw new BadMethodCallException(sprintf('The serializer needs to be set to allow "%s()" to be used with object data.', __METHOD__));
+                throw new BadMethodCallException(\sprintf('The serializer needs to be set to allow "%s()" to be used with object data.', __METHOD__));
             }
 
             $data = $this->serializer->normalize($data, $format, $context);
@@ -410,7 +448,7 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
             return $this->appendNode($parentNode, $data, $format, $context, 'data');
         }
 
-        throw new NotEncodableValueException('An unexpected value could not be serialized: '.(!\is_resource($data) ? var_export($data, true) : sprintf('%s resource', get_resource_type($data))));
+        throw new NotEncodableValueException('An unexpected value could not be serialized: '.(!\is_resource($data) ? var_export($data, true) : get_resource_type($data).' resource'));
     }
 
     /**
@@ -434,10 +472,17 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
 
     /**
      * Checks if a value contains any characters which would require CDATA wrapping.
+     *
+     * @param array<string, mixed> $context
      */
-    private function needsCdataWrapping(string $val, array $context): bool
+    private function needsCdataWrapping(string $name, string $val, array $context): bool
     {
-        return ($context[self::CDATA_WRAPPING] ?? $this->defaultContext[self::CDATA_WRAPPING]) && preg_match('/[<>&]/', $val);
+        // Parsers replace carriage returns with line feeds and CDATA sections can't contain references to keep them
+        return !str_contains($val, "\r")
+                && ($context[self::CDATA_WRAPPING] ?? $this->defaultContext[self::CDATA_WRAPPING])
+                && (preg_match($context[self::CDATA_WRAPPING_PATTERN] ?? $this->defaultContext[self::CDATA_WRAPPING_PATTERN], $val)
+                || (($context[self::CDATA_WRAPPING_NAME_PATTERN] ?? $this->defaultContext[self::CDATA_WRAPPING_NAME_PATTERN]) && preg_match($context[self::CDATA_WRAPPING_NAME_PATTERN] ?? $this->defaultContext[self::CDATA_WRAPPING_NAME_PATTERN], $name))
+                );
     }
 
     /**
@@ -452,20 +497,20 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
         } elseif ($val instanceof \SimpleXMLElement) {
             $child = $node->ownerDocument->importNode(dom_import_simplexml($val), true);
             $node->appendChild($child);
-        } elseif ($val instanceof \Traversable) {
+        } elseif ($val instanceof \Traversable && (!$this->serializer instanceof NormalizerInterface || !$this->serializer->supportsNormalization($val, $format))) {
             $this->buildXml($node, $val, $format, $context);
         } elseif ($val instanceof \DOMNode) {
             $child = $node->ownerDocument->importNode($val, true);
             $node->appendChild($child);
         } elseif (\is_object($val)) {
             if (null === $this->serializer) {
-                throw new BadMethodCallException(sprintf('The serializer needs to be set to allow "%s()" to be used with object data.', __METHOD__));
+                throw new BadMethodCallException(\sprintf('The serializer needs to be set to allow "%s()" to be used with object data.', __METHOD__));
             }
 
             return $this->selectNodeType($node, $this->serializer->normalize($val, $format, $context), $format, $context);
         } elseif (is_numeric($val)) {
-            return $this->appendText($node, (string) $val);
-        } elseif (\is_string($val) && $this->needsCdataWrapping($val, $context)) {
+            return $this->appendText($node, is_nan($val) ? 'NAN' : (string) $val);
+        } elseif (\is_string($val) && $this->needsCdataWrapping($node->nodeName, $val, $context)) {
             return $this->appendCData($node, $val);
         } elseif (\is_string($val)) {
             return $this->appendText($node, $val);
@@ -474,6 +519,52 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
         }
 
         return true;
+    }
+
+    /**
+     * Tells whether libxml could parse a document type in the document, since it processes its internal subset before it can be refused.
+     */
+    private static function hasDocumentType(string $data): bool
+    {
+        // in UTF-16 and UCS-4, ASCII characters become single bytes once NUL bytes are removed, and some decoders skip byte order marks anywhere
+        $text = ($wide = str_contains($data, "\0")) ? str_replace(["\0", "\xFE", "\xFF"], '', $data) : $data;
+        $text = preg_replace('/^(?:\xEF\xBB\xBF|\xFE\xFF|\xFF\xFE)/', '', $text);
+
+        if (!preg_match('/^[ \t\r\n]*+</', $text)) {
+            return str_starts_with($text, "\x4C\x6F\xA7\x94"); // EBCDIC
+        }
+
+        $offset = 0;
+        $factor = 1;
+        if (preg_match('/^<\?xml[ \t\r\n]/', $text)) {
+            // libxml also reads the encoding of declarations that it reports as malformed
+            if (!preg_match('/^<\?xml[ \t\r\n]++version[ \t\r\n]*+=[ \t\r\n]*+(["\'])1\.\d++\1(?:[ \t\r\n]++encoding[ \t\r\n]*+=[ \t\r\n]*+(["\'])([A-Za-z][A-Za-z0-9._-]*+)\2)?(?:[ \t\r\n]*+standalone[ \t\r\n]*+=[ \t\r\n]*+(["\'])(?:yes|no)\4)?[ \t\r\n]*+\?>/', $text, $m)) {
+                return true;
+            }
+            $offset = \strlen($m[0]);
+
+            if ('' !== ($m[3] ?? '') && !preg_match('/^(?:utf-?(?:8|16(?:[bl]e)?)|(?:us-)?ascii|iso-8859-\d++|windows-125\d)$/i', $m[3])) {
+                // libxml reads what follows the declaration with the declared encoding
+                if ($wide || !\function_exists('iconv') || false === $decoded = @iconv($m[3], 'UTF-8', $text)) {
+                    return true;
+                }
+                $text .= "\n".$decoded;
+                $wide = true;
+            }
+
+            if (!preg_match('/^(?:utf-?8|(?:us-)?ascii)?$/i', $m[3] ?? '')) {
+                // libxml applies its limits to the decoded content, where a byte of the document can take three
+                $factor = 3;
+            }
+        }
+
+        if (!str_contains($text, '<!DOCTYPE')) {
+            return false;
+        }
+
+        // a document type can only follow the XML declaration, comments, processing instructions and white space;
+        // libxml gives up the ones that exceed its limits and reads their content as markup, hence the limit on their length
+        return $wide || !preg_match('/\G(?:[ \t\r\n]++|<!--(?:[^-\0-\x08\x0B\x0C\x0E-\x1F]++|-[^-\0-\x08\x0B\x0C\x0E-\x1F])*+-->|<\?(?![xX][mM][lL][ \t\r\n?])[A-Za-z_:\x80-\xFF][\w.:\x80-\xFF-]*+(?:[ \t\r\n](?:[^?\0-\x08\x0B\x0C\x0E-\x1F]++|\?(?!>))*+)?\?>)*+<[A-Za-z_:\x80-\xFF]/', $text, $m, 0, $offset) || 50000 < $factor * \strlen($m[0]);
     }
 
     /**
@@ -501,5 +592,40 @@ class XmlEncoder implements EncoderInterface, DecoderInterface, NormalizationAwa
         }
 
         return $document;
+    }
+
+    /**
+     * @throws NotEncodableValueException
+     */
+    private function saveXml(\DOMDocument $document, ?\DOMNode $node = null, ?int $options = null): string
+    {
+        $prevErrorHandler = set_error_handler(static function ($type, $message, $file, $line, $context = []) use (&$prevErrorHandler) {
+            if (\E_ERROR === $type || \E_WARNING === $type) {
+                throw new NotEncodableValueException($message);
+            }
+
+            return $prevErrorHandler ? $prevErrorHandler($type, $message, $file, $line, $context) : false;
+        });
+        try {
+            return $document->saveXML($node, $options);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    private function canCreateElement(\DOMDocument $document, string $name): bool
+    {
+        // decode() rejects names that are not qualified names, like ":a", "a:" or "a:1"
+        if (!preg_match('#^[^:]+(?::[^:\-.0-9\x{B7}\x{300}-\x{36F}\x{203F}\x{2040}][^:]*)?$#Du', $name)) {
+            return false;
+        }
+
+        try {
+            $document->createElement($name);
+
+            return true;
+        } catch (\DOMException) {
+            return false;
+        }
     }
 }

@@ -11,7 +11,8 @@ class CallableTypeNode implements TypeNode
 
 	use NodeAttributes;
 
-	public IdentifierTypeNode $identifier;
+	/** @var IdentifierTypeNode|NameNode */
+	public TypeNode $identifier;
 
 	/** @var TemplateTagValueNode[] */
 	public array $templateTypes;
@@ -22,17 +23,17 @@ class CallableTypeNode implements TypeNode
 	public TypeNode $returnType;
 
 	/**
+	 * @param IdentifierTypeNode|NameNode $identifier
 	 * @param CallableTypeParameterNode[] $parameters
 	 * @param TemplateTagValueNode[]  $templateTypes
 	 */
-	public function __construct(IdentifierTypeNode $identifier, array $parameters, TypeNode $returnType, array $templateTypes)
+	public function __construct(TypeNode $identifier, array $parameters, TypeNode $returnType, array $templateTypes)
 	{
 		$this->identifier = $identifier;
 		$this->parameters = $parameters;
 		$this->returnType = $returnType;
 		$this->templateTypes = $templateTypes;
 	}
-
 
 	public function __toString(): string
 	{
@@ -45,6 +46,20 @@ class CallableTypeNode implements TypeNode
 			: '';
 		$parameters = implode(', ', $this->parameters);
 		return "{$this->identifier}{$template}({$parameters}): {$returnType}";
+	}
+
+	/**
+	 * @param array<string, mixed> $properties
+	 */
+	public static function __set_state(array $properties): self
+	{
+		$instance = new self($properties['identifier'], $properties['parameters'], $properties['returnType'], $properties['templateTypes']);
+		if (isset($properties['attributes'])) {
+			foreach ($properties['attributes'] as $key => $value) {
+				$instance->setAttribute($key, $value);
+			}
+		}
+		return $instance;
 	}
 
 }

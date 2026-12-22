@@ -13,9 +13,14 @@ Integrate Hostinger VPS/Cloud services directly into your WHMCS billing system. 
 
 ## 📋 Requirements 
 
-- WHMCS 8.0 or higher
-- PHP 8.1+
+- WHMCS 8.11 or higher
+- PHP 8.2 or 8.3
 - Hostinger account and API token
+
+## ⚠️ Good to know
+
+- **Terminate does not cancel or refund the Hostinger subscription.** The Hostinger API has no cancel endpoint, so Terminate turns off auto-renewal and stops the VPS. The subscription stays paid, and the VPS stays in your Hostinger account, until its current term ends. Running Terminate again is safe.
+- **Bandwidth usage is now the real monthly total.** The daily usage update stores the traffic (in + out) used since 00:00 UTC on the 1st of the month, the same period the Hostinger quota resets on; earlier versions stored a single 5-minute sample. If your products bill bandwidth overage, WHMCS may now start raising overage invoices.
 
 ## 🚀 Getting Started
 

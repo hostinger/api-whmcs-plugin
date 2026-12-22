@@ -1,0 +1,14 @@
+{
+  "name": "hostinger/whmcs-module-load-order-illuminate-7",
+  "description": "Stands in for the Illuminate Container 7.28 that WHMCS 8 bundles on PHP 8, for tests/load-order/check.php. 7.28 declares php ^7.2.5, so the platform PHP version is set to one it accepts.",
+  "type": "project",
+  "require": {
+    "illuminate/container": "7.28.*"
+  },
+  "config": {
+    "platform": {
+      "php": "7.4.33"
+    }
+  },
+  "license": "MIT"
+}

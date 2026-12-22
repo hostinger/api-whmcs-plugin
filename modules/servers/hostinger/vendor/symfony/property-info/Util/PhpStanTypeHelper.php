@@ -26,8 +26,8 @@ use PHPStan\PhpDocParser\Ast\Type\NullableTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\ThisTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
-use Symfony\Component\PropertyInfo\PhpStan\NameScope;
 use Symfony\Component\PropertyInfo\Type;
+use Symfony\Component\TypeInfo\TypeContext\TypeContext;
 
 /**
  * Transforms a php doc tag value to a {@link Type} instance.
@@ -43,10 +43,10 @@ final class PhpStanTypeHelper
      *
      * @return Type[]
      */
-    public function getTypes(PhpDocTagValueNode $node, NameScope $nameScope): array
+    public function getTypes(PhpDocTagValueNode $node, TypeContext $typeContext): array
     {
         if ($node instanceof ParamTagValueNode || $node instanceof ReturnTagValueNode || $node instanceof VarTagValueNode) {
-            return $this->compressNullableType($this->extractTypes($node->type, $nameScope));
+            return $this->compressNullableType($this->extractTypes($node->type, $typeContext));
         }
 
         return [];
@@ -98,7 +98,7 @@ final class PhpStanTypeHelper
     /**
      * @return Type[]
      */
-    private function extractTypes(TypeNode $node, NameScope $nameScope): array
+    private function extractTypes(TypeNode $node, TypeContext $typeContext): array
     {
         if ($node instanceof UnionTypeNode) {
             $types = [];
@@ -107,7 +107,11 @@ final class PhpStanTypeHelper
                     // It's safer to fall back to other extractors here, as resolving const types correctly is not easy at the moment
                     return [];
                 }
-                foreach ($this->extractTypes($type, $nameScope) as $subType) {
+                if ($type instanceof IdentifierTypeNode && 'mixed' === $type->name) {
+                    // a union that contains "mixed" is equivalent to "mixed", so it accepts any value
+                    return [];
+                }
+                foreach ($this->extractTypes($type, $typeContext) as $subType) {
                     $types[] = $subType;
                 }
             }
@@ -119,30 +123,30 @@ final class PhpStanTypeHelper
                 return [new Type(Type::BUILTIN_TYPE_STRING)];
             }
 
-            [$mainType] = $this->extractTypes($node->type, $nameScope);
+            [$mainType] = $this->extractTypes($node->type, $typeContext);
 
-            if (Type::BUILTIN_TYPE_INT === $mainType->getBuiltinType()) {
+            if (\in_array($mainType->getBuiltinType(), [Type::BUILTIN_TYPE_INT, Type::BUILTIN_TYPE_FLOAT], true)) {
                 return [$mainType];
             }
 
-            $collection = $mainType->isCollection() || \is_a($mainType->getClassName(), \Traversable::class, true) || \is_a($mainType->getClassName(), \ArrayAccess::class, true);
+            $collection = $mainType->isCollection() || is_a($mainType->getClassName(), \Traversable::class, true) || is_a($mainType->getClassName(), \ArrayAccess::class, true);
 
             // it's safer to fall back to other extractors if the generic type is too abstract
-            if (!$collection && !class_exists($mainType->getClassName())) {
+            if (!$collection && !class_exists($mainType->getClassName()) && !interface_exists($mainType->getClassName(), false)) {
                 return [];
             }
 
             $collectionKeyTypes = $mainType->getCollectionKeyTypes();
             $collectionKeyValues = [];
             if (1 === \count($node->genericTypes)) {
-                foreach ($this->extractTypes($node->genericTypes[0], $nameScope) as $subType) {
+                foreach ($this->extractTypes($node->genericTypes[0], $typeContext) as $subType) {
                     $collectionKeyValues[] = $subType;
                 }
             } elseif (2 === \count($node->genericTypes)) {
-                foreach ($this->extractTypes($node->genericTypes[0], $nameScope) as $keySubType) {
+                foreach ($this->extractTypes($node->genericTypes[0], $typeContext) as $keySubType) {
                     $collectionKeyTypes[] = $keySubType;
                 }
-                foreach ($this->extractTypes($node->genericTypes[1], $nameScope) as $valueSubType) {
+                foreach ($this->extractTypes($node->genericTypes[1], $typeContext) as $valueSubType) {
                     $collectionKeyValues[] = $valueSubType;
                 }
             }
@@ -153,13 +157,13 @@ final class PhpStanTypeHelper
             return [new Type(Type::BUILTIN_TYPE_ARRAY, false, null, true)];
         }
         if ($node instanceof ArrayTypeNode) {
-            return [new Type(Type::BUILTIN_TYPE_ARRAY, false, null, true, [new Type(Type::BUILTIN_TYPE_INT)], $this->extractTypes($node->type, $nameScope))];
+            return [new Type(Type::BUILTIN_TYPE_ARRAY, false, null, true, [new Type(Type::BUILTIN_TYPE_INT)], $this->extractTypes($node->type, $typeContext))];
         }
         if ($node instanceof CallableTypeNode || $node instanceof CallableTypeParameterNode) {
             return [new Type(Type::BUILTIN_TYPE_CALLABLE)];
         }
         if ($node instanceof NullableTypeNode) {
-            $subTypes = $this->extractTypes($node->type, $nameScope);
+            $subTypes = $this->extractTypes($node->type, $typeContext);
             if (\count($subTypes) > 1) {
                 $subTypes[] = new Type(Type::BUILTIN_TYPE_NULL);
 
@@ -169,25 +173,33 @@ final class PhpStanTypeHelper
             return [new Type($subTypes[0]->getBuiltinType(), true, $subTypes[0]->getClassName(), $subTypes[0]->isCollection(), $subTypes[0]->getCollectionKeyTypes(), $subTypes[0]->getCollectionValueTypes())];
         }
         if ($node instanceof ThisTypeNode) {
-            return [new Type(Type::BUILTIN_TYPE_OBJECT, false, $nameScope->resolveRootClass())];
+            return [new Type(Type::BUILTIN_TYPE_OBJECT, false, $typeContext->getCalledClass())];
         }
         if ($node instanceof IdentifierTypeNode) {
-            if (\in_array($node->name, Type::$builtinTypes)) {
-                return [new Type($node->name, false, null, \in_array($node->name, Type::$builtinCollectionTypes))];
+            if (\in_array($node->name, Type::$builtinTypes, true)) {
+                return [new Type($node->name, false, null, \in_array($node->name, Type::$builtinCollectionTypes, true))];
             }
 
             return match ($node->name) {
                 'integer',
                 'positive-int',
-                'negative-int' => [new Type(Type::BUILTIN_TYPE_INT)],
-                'double' => [new Type(Type::BUILTIN_TYPE_FLOAT)],
+                'negative-int',
+                'non-positive-int',
+                'non-negative-int',
+                'non-zero-int' => [new Type(Type::BUILTIN_TYPE_INT)],
+                'double',
+                'positive-float',
+                'negative-float',
+                'non-positive-float',
+                'non-negative-float',
+                'finite-float' => [new Type(Type::BUILTIN_TYPE_FLOAT)],
                 'list',
                 'non-empty-list' => [new Type(Type::BUILTIN_TYPE_ARRAY, false, null, true, new Type(Type::BUILTIN_TYPE_INT))],
                 'non-empty-array' => [new Type(Type::BUILTIN_TYPE_ARRAY, false, null, true)],
                 'mixed' => [], // mixed seems to be ignored in all other extractors
-                'parent' => [new Type(Type::BUILTIN_TYPE_OBJECT, false, $node->name)],
-                'static',
-                'self' => [new Type(Type::BUILTIN_TYPE_OBJECT, false, $nameScope->resolveRootClass())],
+                'parent' => [new Type(Type::BUILTIN_TYPE_OBJECT, false, get_parent_class($typeContext->getDeclaringClass()) ?: $node->name)],
+                'static' => [new Type(Type::BUILTIN_TYPE_OBJECT, false, $typeContext->getCalledClass())],
+                'self' => [new Type(Type::BUILTIN_TYPE_OBJECT, false, $typeContext->getDeclaringClass())],
                 'class-string',
                 'html-escaped-string',
                 'lowercase-string',
@@ -202,7 +214,7 @@ final class PhpStanTypeHelper
                 'number' => [new Type(Type::BUILTIN_TYPE_INT), new Type(Type::BUILTIN_TYPE_FLOAT)],
                 'numeric' => [new Type(Type::BUILTIN_TYPE_INT), new Type(Type::BUILTIN_TYPE_FLOAT), new Type(Type::BUILTIN_TYPE_STRING)],
                 'array-key' => [new Type(Type::BUILTIN_TYPE_STRING), new Type(Type::BUILTIN_TYPE_INT)],
-                default => [new Type(Type::BUILTIN_TYPE_OBJECT, false, $nameScope->resolveStringName($node->name))],
+                default => [new Type(Type::BUILTIN_TYPE_OBJECT, false, $typeContext->normalize($node->name))],
             };
         }
 

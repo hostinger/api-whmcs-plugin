@@ -19,13 +19,18 @@ use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::TARGET_PROPERTY)]
 class MaxDepth
 {
-    public function __construct(private readonly int $maxDepth)
-    {
+    /**
+     * @param int $maxDepth The maximum serialization depth
+     */
+    public function __construct(
+        public readonly int $maxDepth,
+    ) {
         if ($maxDepth <= 0) {
-            throw new InvalidArgumentException(sprintf('Parameter given to "%s" must be a positive integer.', static::class));
+            throw new InvalidArgumentException(\sprintf('Parameter given to "%s" must be a positive integer.', static::class));
         }
     }
 
+    #[\Deprecated('Use the "maxdepth" property instead', 'symfony/serializer:7.4')]
     public function getMaxDepth(): int
     {
         return $this->maxDepth;

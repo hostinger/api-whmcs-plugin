@@ -15,7 +15,6 @@ use PHPStan\ShouldNotHappenException;
 use function array_key_exists;
 use function count;
 use function rtrim;
-use function str_replace;
 use function trim;
 
 /**
@@ -48,7 +47,6 @@ class PhpDocParser
 		$this->constantExprParser = $constantExprParser;
 		$this->doctrineConstantExprParser = $constantExprParser->toDoctrine();
 	}
-
 
 	public function parse(TokenIterator $tokens): Ast\PhpDoc\PhpDocNode
 	{
@@ -132,7 +130,6 @@ class PhpDocParser
 		return $this->enrichWithAttributes($tokens, new Ast\PhpDoc\PhpDocNode($children), 1, 0);
 	}
 
-
 	/** @phpstan-impure */
 	private function parseChild(TokenIterator $tokens): Ast\PhpDoc\PhpDocChildNode
 	{
@@ -151,11 +148,21 @@ class PhpDocParser
 			$tagStartLine = $tokens->currentTokenLine();
 			$tagStartIndex = $tokens->currentTokenIndex();
 
+			try {
+				$tokens->pushSavePoint();
+				$tagValue = $this->parseDoctrineTagValue($tokens, $tag);
+				$tokens->dropSavePoint();
+
+			} catch (ParserException $e) {
+				$tokens->rollback();
+				$tagValue = new Ast\PhpDoc\InvalidTagValueNode($this->parseOptionalDescription($tokens, false), $e);
+			}
+
 			return $this->enrichWithAttributes($tokens, new Ast\PhpDoc\PhpDocTagNode(
 				$tag,
 				$this->enrichWithAttributes(
 					$tokens,
-					$this->parseDoctrineTagValue($tokens, $tag),
+					$tagValue,
 					$tagStartLine,
 					$tagStartIndex,
 				),
@@ -188,7 +195,6 @@ class PhpDocParser
 
 		return $tag;
 	}
-
 
 	private function parseText(TokenIterator $tokens): Ast\PhpDoc\PhpDocTextNode
 	{
@@ -239,7 +245,6 @@ class PhpDocParser
 
 		return new Ast\PhpDoc\PhpDocTextNode(trim($text, " \t"));
 	}
-
 
 	private function parseOptionalDescriptionAfterDoctrineTag(TokenIterator $tokens): string
 	{
@@ -321,7 +326,6 @@ class PhpDocParser
 		return trim($text, " \t");
 	}
 
-
 	public function parseTag(TokenIterator $tokens): Ast\PhpDoc\PhpDocTagNode
 	{
 		$tag = $tokens->currentTokenValue();
@@ -330,7 +334,6 @@ class PhpDocParser
 
 		return new Ast\PhpDoc\PhpDocTagNode($tag, $value);
 	}
-
 
 	public function parseTagValue(TokenIterator $tokens, string $tag): Ast\PhpDoc\PhpDocTagValueNode
 	{
@@ -366,6 +369,11 @@ class PhpDocParser
 				case '@pure-unless-callable-is-impure':
 				case '@phpstan-pure-unless-callable-is-impure':
 					$tagValue = $this->parsePureUnlessCallableIsImpureTagValue($tokens);
+					break;
+
+				case '@pure-unless-parameter-passed':
+				case '@phpstan-pure-unless-parameter-passed':
+					$tagValue = $this->parsePureUnlessParameterIsPassed($tokens);
 					break;
 
 				case '@var':
@@ -525,7 +533,6 @@ class PhpDocParser
 		return $this->enrichWithAttributes($tokens, $tagValue, $startLine, $startIndex);
 	}
 
-
 	private function parseDoctrineTagValue(TokenIterator $tokens, string $tag): Ast\PhpDoc\PhpDocTagValueNode
 	{
 		$startLine = $tokens->currentTokenLine();
@@ -541,7 +548,6 @@ class PhpDocParser
 			$this->parseOptionalDescriptionAfterDoctrineTag($tokens),
 		);
 	}
-
 
 	/**
 	 * @return list<Doctrine\DoctrineArgument>
@@ -578,10 +584,10 @@ class PhpDocParser
 		return $arguments;
 	}
 
-
 	private function parseDoctrineArgument(TokenIterator $tokens): Doctrine\DoctrineArgument
 	{
-		if (!$tokens->isCurrentTokenType(Lexer::TOKEN_IDENTIFIER)) {
+		// a quoted key, e.g. "key"="value", is not valid Doctrine syntax, but is accepted as the key
+		if (!$tokens->isCurrentTokenType(Lexer::TOKEN_IDENTIFIER, Lexer::TOKEN_DOUBLE_QUOTED_STRING, Lexer::TOKEN_DOCTRINE_ANNOTATION_STRING)) {
 			$startLine = $tokens->currentTokenLine();
 			$startIndex = $tokens->currentTokenIndex();
 
@@ -598,8 +604,12 @@ class PhpDocParser
 
 		try {
 			$tokens->pushSavePoint();
+			$isIdentifier = $tokens->isCurrentTokenType(Lexer::TOKEN_IDENTIFIER);
 			$currentValue = $tokens->currentTokenValue();
-			$tokens->consumeTokenType(Lexer::TOKEN_IDENTIFIER);
+			$tokens->next();
+			if (!$isIdentifier) {
+				$currentValue = $this->doctrineConstantExprParser->parseDoctrineString($currentValue, $tokens)->value;
+			}
 
 			$key = $this->enrichWithAttributes(
 				$tokens,
@@ -630,7 +640,6 @@ class PhpDocParser
 			);
 		}
 	}
-
 
 	/**
 	 * @return DoctrineValueType
@@ -721,7 +730,6 @@ class PhpDocParser
 		}
 	}
 
-
 	private function parseDoctrineArrayItem(TokenIterator $tokens): Doctrine\DoctrineArrayItem
 	{
 		$startLine = $tokens->currentTokenLine();
@@ -759,7 +767,6 @@ class PhpDocParser
 		}
 	}
 
-
 	/**
 	 * @return ConstExprIntegerNode|ConstExprStringNode|IdentifierTypeNode|ConstFetchNode
 	 */
@@ -769,7 +776,7 @@ class PhpDocParser
 		$startIndex = $tokens->currentTokenIndex();
 
 		if ($tokens->isCurrentTokenType(Lexer::TOKEN_INTEGER)) {
-			$key = new Ast\ConstExpr\ConstExprIntegerNode(str_replace('_', '', $tokens->currentTokenValue()));
+			$key = new Ast\ConstExpr\ConstExprIntegerNode(IntegerLiteralNormalizer::normalizeToDecimal($tokens->currentTokenValue()));
 			$tokens->next();
 
 		} elseif ($tokens->isCurrentTokenType(Lexer::TOKEN_DOCTRINE_ANNOTATION_STRING)) {
@@ -831,7 +838,6 @@ class PhpDocParser
 		return $this->enrichWithAttributes($tokens, $key, $startLine, $startIndex);
 	}
 
-
 	/**
 	 * @return Ast\PhpDoc\ParamTagValueNode|Ast\PhpDoc\TypelessParamTagValueNode
 	 */
@@ -857,7 +863,6 @@ class PhpDocParser
 		return new Ast\PhpDoc\TypelessParamTagValueNode($isVariadic, $parameterName, $description, $isReference);
 	}
 
-
 	private function parseParamImmediatelyInvokedCallableTagValue(TokenIterator $tokens): Ast\PhpDoc\ParamImmediatelyInvokedCallableTagValueNode
 	{
 		$parameterName = $this->parseRequiredVariableName($tokens);
@@ -866,7 +871,6 @@ class PhpDocParser
 		return new Ast\PhpDoc\ParamImmediatelyInvokedCallableTagValueNode($parameterName, $description);
 	}
 
-
 	private function parseParamLaterInvokedCallableTagValue(TokenIterator $tokens): Ast\PhpDoc\ParamLaterInvokedCallableTagValueNode
 	{
 		$parameterName = $this->parseRequiredVariableName($tokens);
@@ -874,7 +878,6 @@ class PhpDocParser
 
 		return new Ast\PhpDoc\ParamLaterInvokedCallableTagValueNode($parameterName, $description);
 	}
-
 
 	private function parseParamClosureThisTagValue(TokenIterator $tokens): Ast\PhpDoc\ParamClosureThisTagValueNode
 	{
@@ -893,6 +896,14 @@ class PhpDocParser
 		return new Ast\PhpDoc\PureUnlessCallableIsImpureTagValueNode($parameterName, $description);
 	}
 
+	private function parsePureUnlessParameterIsPassed(TokenIterator $tokens): Ast\PhpDoc\PureUnlessParameterIsPassedTagValueNode
+	{
+		$parameterName = $this->parseRequiredVariableName($tokens);
+		$description = $this->parseOptionalDescription($tokens, false);
+
+		return new Ast\PhpDoc\PureUnlessParameterIsPassedTagValueNode($parameterName, $description);
+	}
+
 	private function parseVarTagValue(TokenIterator $tokens): Ast\PhpDoc\VarTagValueNode
 	{
 		$type = $this->typeParser->parse($tokens);
@@ -901,14 +912,12 @@ class PhpDocParser
 		return new Ast\PhpDoc\VarTagValueNode($type, $variableName, $description);
 	}
 
-
 	private function parseReturnTagValue(TokenIterator $tokens): Ast\PhpDoc\ReturnTagValueNode
 	{
 		$type = $this->typeParser->parse($tokens);
 		$description = $this->parseOptionalDescription($tokens, true);
 		return new Ast\PhpDoc\ReturnTagValueNode($type, $description);
 	}
-
 
 	private function parseThrowsTagValue(TokenIterator $tokens): Ast\PhpDoc\ThrowsTagValueNode
 	{
@@ -951,7 +960,6 @@ class PhpDocParser
 		return new Ast\PhpDoc\DeprecatedTagValueNode($description);
 	}
 
-
 	private function parsePropertyTagValue(TokenIterator $tokens): Ast\PhpDoc\PropertyTagValueNode
 	{
 		$type = $this->typeParser->parse($tokens);
@@ -959,7 +967,6 @@ class PhpDocParser
 		$description = $this->parseOptionalDescription($tokens, false);
 		return new Ast\PhpDoc\PropertyTagValueNode($type, $parameterName, $description);
 	}
-
 
 	private function parseMethodTagValue(TokenIterator $tokens): Ast\PhpDoc\MethodTagValueNode
 	{
@@ -1087,6 +1094,10 @@ class PhpDocParser
 		$alias = $tokens->currentTokenValue();
 		$tokens->consumeTokenType(Lexer::TOKEN_IDENTIFIER);
 
+		$templateTypes = $tokens->isCurrentTokenType(Lexer::TOKEN_OPEN_ANGLE_BRACKET)
+			? $this->typeParser->parseTemplateTypes($tokens)
+			: [];
+
 		// support phan-type/psalm-type syntax
 		$tokens->tryConsumeTokenType(Lexer::TOKEN_EQUAL);
 
@@ -1107,12 +1118,13 @@ class PhpDocParser
 				}
 			}
 
-			return new Ast\PhpDoc\TypeAliasTagValueNode($alias, $type);
+			return new Ast\PhpDoc\TypeAliasTagValueNode($alias, $type, $templateTypes);
 		} catch (ParserException $e) {
 			$this->parseOptionalDescription($tokens, false);
 			return new Ast\PhpDoc\TypeAliasTagValueNode(
 				$alias,
 				$this->enrichWithAttributes($tokens, new Ast\Type\InvalidTypeNode($e), $startLine, $startIndex),
+				$templateTypes,
 			);
 		}
 	}
@@ -1227,7 +1239,6 @@ class PhpDocParser
 
 		return $parameterName;
 	}
-
 
 	private function parseRequiredVariableName(TokenIterator $tokens): string
 	{

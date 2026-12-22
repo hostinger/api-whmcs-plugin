@@ -1,2 +1,2 @@
 .idea/
-docker/
+docker/tests/load-order/*/vendor/

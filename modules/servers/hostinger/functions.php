@@ -4,13 +4,13 @@
 
 declare(strict_types=1);
 
+use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use Hostinger\Api\VPSVirtualMachineApi;
 use Hostinger\ApiException;
 use Hostinger\Configuration;
-use Hostinger\Model\VPSV1MetricsMetricsCollection;
-use Hostinger\Model\VPSV1MetricsMetricsResource;
 use Hostinger\Model\VPSV1VirtualMachineVirtualMachineResource;
+use Hostinger\Model\VPSV2MetricsUsageMetricsResourcePointsInner;
 use WHMCS\Database\Capsule;
 use WHMCS\Service\Status;
 
@@ -35,6 +35,20 @@ function getHostingerApiConfig(array $params): Configuration
     return Configuration::getDefaultConfiguration()
         ->setAccessToken($decrypted['password'])
         ->setHost("https://$server->hostname");
+}
+
+/**
+ * The HTTP client every API object is built with. Null, the default, lets the
+ * SDK build its own; tests pass a client backed by a Guzzle MockHandler.
+ */
+function getHostingerHttpClient(?ClientInterface $replacement = null, bool $replace = false): ?ClientInterface
+{
+    static $client = null;
+    if ($replace) {
+        $client = $replacement;
+    }
+
+    return $client;
 }
 
 function getHostingerVirtualMachineId(array $params): int
@@ -104,7 +118,7 @@ function getHostingerServerDetails(array $params, $force = false): array
     $lastUpdate = (int) getHostingerServerParameter($params, HOSTINGER_PARAMETER_LAST_UPDATE);
 
     if ($force || $actionsLock === 'locked' || time() - $lastUpdate > 5 * 60) {
-        $apiClient = new VPSVirtualMachineApi(getHostingerApiConfig($params));
+        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
         $virtualMachine = $apiClient->getVirtualMachineDetailsV1(getHostingerVirtualMachineId($params));
 
         $dedicatedIp = $virtualMachine->getIpv4()[0]?->getAddress();
@@ -152,32 +166,88 @@ function getHostingerServerDetails(array $params, $force = false): array
     ];
 }
 
-function getLatestHostingerMetric(?VPSV1MetricsMetricsResource $metric): ?float
+/**
+ * The last non-null value a getter returns over metric points ordered oldest first.
+ *
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $points
+ */
+function getLatestHostingerMetric(array $points, callable $getValue): ?float
 {
-    $usage = (array) $metric?->getUsage();
-    $latest = array_pop($usage);
+    foreach (array_reverse($points) as $point) {
+        $value = $getValue($point);
+        if (is_numeric($value)) {
+            return (float) $value;
+        }
+    }
 
-    return is_numeric($latest) ? (float) $latest : null;
+    return null;
 }
 
 /**
- * Builds the tblhosting usage columns from the latest metrics, in MB. A metric
- * the API didn't return leaves its stored usage untouched instead of zeroing it.
+ * Sums bandwidth.total, in bytes, over points whose interval starts in
+ * [$from, $to). Null when no point in the range carries a value.
+ *
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $points
  */
-function getHostingerUsageUpdate(VPSV1MetricsMetricsCollection $metrics): array
+function sumHostingerBandwidth(array $points, int $from, int $to = PHP_INT_MAX): ?float
 {
-    $diskUsage = getLatestHostingerMetric($metrics->getDiskSpace());
-    $incomingTraffic = getLatestHostingerMetric($metrics->getIncomingTraffic());
-    $outgoingTraffic = getLatestHostingerMetric($metrics->getOutgoingTraffic());
+    $sum = null;
+    foreach ($points as $point) {
+        $timestamp = $point->getTimestamp();
+        $total = $point->getBandwidth()?->getTotal();
+        if ($timestamp === null || $total === null || $timestamp < $from || $timestamp >= $to) {
+            continue;
+        }
+
+        $sum = ($sum ?? 0) + $total;
+    }
+
+    return $sum;
+}
+
+/**
+ * Builds the tblhosting usage columns, in MB, for one virtual machine:
+ * bandwidth used since 00:00 UTC on the 1st of this month (the API reports
+ * per-interval deltas, and the Hostinger quota resets on the 1st) and the
+ * latest disk usage. A metric the API didn't return leaves its stored usage
+ * untouched instead of zeroing it.
+ *
+ * @throws Throwable
+ */
+function getHostingerUsageUpdate(VPSVirtualMachineApi $apiClient, int $virtualMachineId, ?DateTimeImmutable $now = null): array
+{
+    $now ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $monthStart = $now->setTimezone(new DateTimeZone('UTC'))->modify('first day of this month midnight')->getTimestamp();
 
     $update = ['lastupdate' => Capsule::raw('now()')];
 
-    if ($diskUsage !== null) {
-        $update['diskusage'] = $diskUsage / 1024 / 1024;
+    $hourly = $apiClient->getMetricsV2($virtualMachineId, 'monthly')->getPoints() ?? [];
+    $bandwidth = sumHostingerBandwidth($hourly, $monthStart);
+
+    // The hourly window covers 30 days, so on the 31st the start of the month
+    // falls before its first point. Daily points cover what it misses: every
+    // day from the 1st up to the first whole day of hourly points.
+    $firstHourly = ($hourly[0] ?? null)?->getTimestamp();
+    if ($firstHourly !== null && $monthStart < $firstHourly) {
+        $cutoff = (int) (ceil($firstHourly / 86400) * 86400);
+        $daily = $apiClient->getMetricsV2($virtualMachineId, '6months')->getPoints() ?? [];
+        $earlier = sumHostingerBandwidth($daily, $monthStart, $cutoff);
+        if ($earlier !== null) {
+            $bandwidth = $earlier + (sumHostingerBandwidth($hourly, $cutoff) ?? 0);
+        }
     }
 
-    if ($incomingTraffic !== null || $outgoingTraffic !== null) {
-        $update['bwusage'] = (($incomingTraffic ?? 0) + ($outgoingTraffic ?? 0)) / 1024 / 1024;
+    if ($bandwidth !== null) {
+        $update['bwusage'] = $bandwidth / 1024 / 1024;
+    }
+
+    $recent = $apiClient->getMetricsV2($virtualMachineId, 'daily')->getPoints() ?? [];
+    $diskUsage = getLatestHostingerMetric(
+        $recent,
+        fn (VPSV2MetricsUsageMetricsResourcePointsInner $point) => $point->getDisk()?->getUsedAvg(),
+    );
+    if ($diskUsage !== null) {
+        $update['diskusage'] = $diskUsage / 1024 / 1024;
     }
 
     return $update;

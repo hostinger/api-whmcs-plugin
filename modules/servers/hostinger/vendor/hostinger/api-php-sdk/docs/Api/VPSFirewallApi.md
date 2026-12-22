@@ -12,6 +12,8 @@ All URIs are relative to https://developers.hostinger.com, except if the operati
 | [**deleteFirewallV1()**](VPSFirewallApi.md#deleteFirewallV1) | **DELETE** /api/vps/v1/firewall/{firewallId} | Delete firewall |
 | [**getFirewallDetailsV1()**](VPSFirewallApi.md#getFirewallDetailsV1) | **GET** /api/vps/v1/firewall/{firewallId} | Get firewall details |
 | [**getFirewallListV1()**](VPSFirewallApi.md#getFirewallListV1) | **GET** /api/vps/v1/firewall | Get firewall list |
+| [**replaceAllFirewallRulesInGroupV1()**](VPSFirewallApi.md#replaceAllFirewallRulesInGroupV1) | **PUT** /api/vps/v1/firewall/{firewallId}/rules | Replace all firewall rules in group |
+| [**syncFirewallToAllAssignedVMsV1()**](VPSFirewallApi.md#syncFirewallToAllAssignedVMsV1) | **POST** /api/vps/v1/firewall/{firewallId}/sync | Sync firewall to all assigned VMs |
 | [**syncFirewallV1()**](VPSFirewallApi.md#syncFirewallV1) | **POST** /api/vps/v1/firewall/{firewallId}/sync/{virtualMachineId} | Sync firewall |
 | [**updateFirewallRuleV1()**](VPSFirewallApi.md#updateFirewallRuleV1) | **PUT** /api/vps/v1/firewall/{firewallId}/rules/{ruleId} | Update firewall rule |
 
@@ -214,7 +216,7 @@ deleteFirewallRuleV1($firewallId, $ruleId): \Hostinger\Model\CommonSuccessEmptyR
 
 Delete firewall rule
 
-Delete a specific firewall rule from a specified firewall.  Any virtual machine that has this firewall activated will lose sync with the firewall and will have to be synced again manually.         Use this endpoint to remove specific firewall rules.
+Delete a specific firewall rule from a specified firewall.  Any virtual machine that has this firewall activated will lose sync with the firewall and will have to be synced again manually.  Use this endpoint to remove specific firewall rules.
 
 ### Example
 
@@ -392,6 +394,100 @@ try {
 [[Back to Model list]](../../README.md#models)
 [[Back to README]](../../README.md)
 
+## `replaceAllFirewallRulesInGroupV1()`
+
+```php
+replaceAllFirewallRulesInGroupV1($firewallId, $vPSV1FirewallRulesReplaceRequest): \Hostinger\Model\VPSV1FirewallFirewallResource
+```
+
+Replace all firewall rules in group
+
+Replaces all firewall rules within a specified firewall group with the provided set of rules in a single atomic operation, instead of creating or deleting rules one by one.  Any virtual machine using this firewall group will need to be synchronized after replacing rules; pass the \"sync\" parameter to trigger synchronization immediately.
+
+### Example
+
+```php
+<?php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+
+// Configure Bearer authorization: apiToken
+$config = Hostinger\Configuration::getDefaultConfiguration()->setAccessToken('YOUR_ACCESS_TOKEN');
+
+
+$apiInstance = new Hostinger\Api\VPSFirewallApi(config: $config);
+$firewallId = 9449049; // int | Firewall ID
+$vPSV1FirewallRulesReplaceRequest = new \Hostinger\Model\VPSV1FirewallRulesReplaceRequest(); // \Hostinger\Model\VPSV1FirewallRulesReplaceRequest
+
+try {
+    $result = $apiInstance->replaceAllFirewallRulesInGroupV1($firewallId, $vPSV1FirewallRulesReplaceRequest);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling VPSFirewallApi->replaceAllFirewallRulesInGroupV1: ', $e->getMessage(), PHP_EOL;
+}
+```
+
+### Parameters
+
+| Name | Type | Description  | Notes |
+| ------------- | ------------- | ------------- | ------------- |
+| **firewallId** | **int**| Firewall ID | |
+| **vPSV1FirewallRulesReplaceRequest** | [**\Hostinger\Model\VPSV1FirewallRulesReplaceRequest**](../Model/VPSV1FirewallRulesReplaceRequest.md)|  | |
+
+### Return type
+
+[**\Hostinger\Model\VPSV1FirewallFirewallResource**](../Model/VPSV1FirewallFirewallResource.md)
+
+[[Back to top]](#) [[Back to API list]](../../README.md#endpoints)
+[[Back to Model list]](../../README.md#models)
+[[Back to README]](../../README.md)
+
+## `syncFirewallToAllAssignedVMsV1()`
+
+```php
+syncFirewallToAllAssignedVMsV1($firewallId): \Hostinger\Model\CommonSuccessEmptyResource
+```
+
+Sync firewall to all assigned VMs
+
+Sync a firewall's rules to every virtual machine it's assigned to.  Firewall can lose sync with a virtual machine if the firewall has new rules added, removed or updated.  Use this endpoint to apply updated firewall rules to all VPS instances assigned to the firewall.
+
+### Example
+
+```php
+<?php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+
+// Configure Bearer authorization: apiToken
+$config = Hostinger\Configuration::getDefaultConfiguration()->setAccessToken('YOUR_ACCESS_TOKEN');
+
+
+$apiInstance = new Hostinger\Api\VPSFirewallApi(config: $config);
+$firewallId = 9449049; // int | Firewall ID
+
+try {
+    $result = $apiInstance->syncFirewallToAllAssignedVMsV1($firewallId);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling VPSFirewallApi->syncFirewallToAllAssignedVMsV1: ', $e->getMessage(), PHP_EOL;
+}
+```
+
+### Parameters
+
+| Name | Type | Description  | Notes |
+| ------------- | ------------- | ------------- | ------------- |
+| **firewallId** | **int**| Firewall ID | |
+
+### Return type
+
+[**\Hostinger\Model\CommonSuccessEmptyResource**](../Model/CommonSuccessEmptyResource.md)
+
+[[Back to top]](#) [[Back to API list]](../../README.md#endpoints)
+[[Back to Model list]](../../README.md#models)
+[[Back to README]](../../README.md)
+
 ## `syncFirewallV1()`
 
 ```php
@@ -400,7 +496,7 @@ syncFirewallV1($firewallId, $virtualMachineId): \Hostinger\Model\VPSV1ActionActi
 
 Sync firewall
 
-Sync a firewall for a specified virtual machine.  Firewall can lose sync with virtual machine if the firewall has new rules added, removed or updated.  Use this endpoint to apply updated firewall rules to VPS instances.
+Deprecated: use `POST /api/vps/v1/firewall/{firewallId}/sync` instead, which syncs the firewall to all virtual machines assigned to it.  Sync a firewall for a specified virtual machine.  Firewall can lose sync with virtual machine if the firewall has new rules added, removed or updated.  Use this endpoint to apply updated firewall rules to VPS instances.
 
 ### Example
 

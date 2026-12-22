@@ -17,7 +17,7 @@ use Hostinger\Api\VPSVirtualMachineApi;
  */
 function hostinger_DataCenterLoader(array $params): array
 {
-    $apiClient = new VPSDataCentersApi(config: getHostingerApiConfig($params));
+    $apiClient = new VPSDataCentersApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $locations = $apiClient->getDataCenterListV1();
     $options = [];
 
@@ -39,7 +39,7 @@ function hostinger_DataCenterLoader(array $params): array
  */
 function hostinger_OSTemplateLoader(array $params, bool $withEmpty = true): array
 {
-    $apiClient = new VPSOSTemplatesApi(config: getHostingerApiConfig($params));
+    $apiClient = new VPSOSTemplatesApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $templates = $apiClient->getTemplatesV1();
 
     $options = [null => ''];
@@ -62,7 +62,7 @@ function hostinger_OSTemplateLoader(array $params, bool $withEmpty = true): arra
  */
 function hostinger_VPSPlanLoader(array $params): array
 {
-    $apiClient = new BillingCatalogApi(config: getHostingerApiConfig($params));
+    $apiClient = new BillingCatalogApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $response = $apiClient->getCatalogItemListV1(category: 'VPS');
     $options = [];
 
@@ -84,7 +84,7 @@ function hostinger_VPSPlanLoader(array $params): array
  */
 function hostinger_BackupsLoader(array $params): array
 {
-    $apiClient = new VPSBackupsApi(config: getHostingerApiConfig($params));
+    $apiClient = new VPSBackupsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $response = $apiClient->getBackupsV1(getHostingerVirtualMachineId($params));
     $backups = [];
 
@@ -100,7 +100,7 @@ function hostinger_BackupsLoader(array $params): array
  */
 function hostinger_SnapshotsLoader(array $params): ?int
 {
-    $apiClient = new VPSSnapshotsApi(config: getHostingerApiConfig($params));
+    $apiClient = new VPSSnapshotsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $response = $apiClient->getSnapshotV1(getHostingerVirtualMachineId($params));
 
     return $response->getId();
@@ -111,7 +111,7 @@ function hostinger_SnapshotsLoader(array $params): ?int
  */
 function hostinger_ActionsLoader(array $params): array
 {
-    $apiClient = new VPSActionsApi(config: getHostingerApiConfig($params));
+    $apiClient = new VPSActionsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $response = $apiClient->getActionsV1(getHostingerVirtualMachineId($params));
 
     return $response->getData();
@@ -122,7 +122,7 @@ function hostinger_ActionsLoader(array $params): array
  */
 function hostinger_IPAddressLoader(array $params): array
 {
-    $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params));
+    $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $response = $apiClient->getVirtualMachineDetailsV1(getHostingerVirtualMachineId($params));
 
     $ips = [];

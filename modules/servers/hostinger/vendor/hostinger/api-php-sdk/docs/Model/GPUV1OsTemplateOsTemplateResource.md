@@ -1,0 +1,11 @@
+# # GPUV1OsTemplateOsTemplateResource
+
+## Properties
+
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**id** | **int** | OS template ID |
+**name** | **string** |  |
+**kbUrl** | **string** | Knowledge base article about the template |
+
+[[Back to Model list]](../../README.md#models) [[Back to API list]](../../README.md#endpoints) [[Back to README]](../../README.md)

@@ -4,18 +4,18 @@ All URIs are relative to https://developers.hostinger.com, except if the operati
 
 | Method | HTTP request | Description |
 | ------------- | ------------- | ------------- |
-| [**createServiceOrderV1()**](BillingOrdersApi.md#createServiceOrderV1) | **POST** /api/billing/v1/orders | Create service order |
+| [**createPurchaseOrderV1()**](BillingOrdersApi.md#createPurchaseOrderV1) | **POST** /api/billing/v1/orders | Create purchase order |
 
 
-## `createServiceOrderV1()`
+## `createPurchaseOrderV1()`
 
 ```php
-createServiceOrderV1($billingV1OrderStoreRequest): \Hostinger\Model\BillingV1OrderOrderResource
+createPurchaseOrderV1($billingV1OrderPurchaseRequest): \Hostinger\Model\BillingV1OrderOrderResource
 ```
 
-Create service order
+Create purchase order
 
-Create a new service order.   **DEPRECATED**  To purchase a domain, use [`POST /api/domains/v1/portfolio`](/#tag/domains-portfolio/POST/api/domains/v1/portfolio) instead.  To purchase a VPS, use [`POST /api/vps/v1/virtual-machines`](/#tag/vps-virtual-machine/POST/api/vps/v1/virtual-machines) instead.   To place order, you need to provide payment method ID and list of price items from the catalog endpoint together with quantity. Coupons also can be provided during order creation.  Orders created using this endpoint will be set for automatic renewal.  Some `credit_card` payments might need additional verification, rendering purchase unprocessed. We recommend use other payment methods than `credit_card` if you encounter this issue.
+Create a purchase order for any Hostinger product.  This unified endpoint places an order for one or more catalog items and works across all Hostinger products, leveraging the existing billing infrastructure. Use the [catalog endpoint](#tag/billing-catalog) to look up the `item_id` values available for purchase.  Domain registration items need the domain name in `metadata.domain`. Once the order completes, register the domain with `Complete domain setup`.  Ordering a Managed apps plan (catalog category `MANAGED_APPS`) creates a virtual machine that waits for setup. The order response does not include the virtual machine ID: find the new virtual machine with Managed apps `List virtual machines`, which lists newest first, as the first one in the `initial` state, and use its `id` (not the subscription ID) as `virtualMachineId`. Finish with `Setup virtual machine`: `data_center_id` is required; leave out `catalog_application_id` for an empty Debian 13 virtual machine with Docker.  If no payment method is provided, your default payment method will be used automatically.  If the response is `202 Accepted`, the payment is still being processed and the order will complete asynchronously once the payment is confirmed.  This endpoint only places the order. Product-specific provisioning (e.g. VPS setup or domain registration) is not performed here — once the order completes, use the relevant product endpoints or [hPanel](https://hpanel.hostinger.com/) to finalize setup.  Use this endpoint to purchase any product available in the catalog.
 
 ### Example
 
@@ -29,13 +29,13 @@ $config = Hostinger\Configuration::getDefaultConfiguration()->setAccessToken('YO
 
 
 $apiInstance = new Hostinger\Api\BillingOrdersApi(config: $config);
-$billingV1OrderStoreRequest = new \Hostinger\Model\BillingV1OrderStoreRequest(); // \Hostinger\Model\BillingV1OrderStoreRequest
+$billingV1OrderPurchaseRequest = new \Hostinger\Model\BillingV1OrderPurchaseRequest(); // \Hostinger\Model\BillingV1OrderPurchaseRequest
 
 try {
-    $result = $apiInstance->createServiceOrderV1($billingV1OrderStoreRequest);
+    $result = $apiInstance->createPurchaseOrderV1($billingV1OrderPurchaseRequest);
     print_r($result);
 } catch (Exception $e) {
-    echo 'Exception when calling BillingOrdersApi->createServiceOrderV1: ', $e->getMessage(), PHP_EOL;
+    echo 'Exception when calling BillingOrdersApi->createPurchaseOrderV1: ', $e->getMessage(), PHP_EOL;
 }
 ```
 
@@ -43,7 +43,7 @@ try {
 
 | Name | Type | Description  | Notes |
 | ------------- | ------------- | ------------- | ------------- |
-| **billingV1OrderStoreRequest** | [**\Hostinger\Model\BillingV1OrderStoreRequest**](../Model/BillingV1OrderStoreRequest.md)|  | |
+| **billingV1OrderPurchaseRequest** | [**\Hostinger\Model\BillingV1OrderPurchaseRequest**](../Model/BillingV1OrderPurchaseRequest.md)|  | |
 
 ### Return type
 

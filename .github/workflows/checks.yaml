@@ -1,0 +1,61 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    runs-on: github-public-c2-m8
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+    defaults:
+      run:
+        working-directory: modules/servers/hostinger
+
+    steps:
+      - name: Repo checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:2.11.4
+          coverage: none
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --no-check-publish --strict
+
+      - name: Audit locked dependencies
+        run: composer audit --locked
+
+      - name: Lint module code
+        run: find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Committed vendor/ matches composer.lock
+        run: |
+          rm -rf vendor
+          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+          git status --porcelain -- vendor
+          test -z "$(git status --porcelain -- vendor)"
+          test -z "$(find vendor -name .git)"
+
+      - name: Platform requirements
+        run: composer check-platform-reqs --no-dev
+
+      - name: Mocked smoke test
+        working-directory: .
+        run: php tests/smoke/smoke.php
+
+      - name: Load order with Illuminate Container 7.28 and 9.x
+        working-directory: .
+        run: tests/load-order/run.sh

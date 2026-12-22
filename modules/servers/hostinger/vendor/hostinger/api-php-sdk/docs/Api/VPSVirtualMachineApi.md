@@ -4,12 +4,13 @@ All URIs are relative to https://developers.hostinger.com, except if the operati
 
 | Method | HTTP request | Description |
 | ------------- | ------------- | ------------- |
-| [**getAttachedPublicKeysV1()**](VPSVirtualMachineApi.md#getAttachedPublicKeysV1) | **GET** /api/vps/v1/virtual-machines/{virtualMachineId}/public-keys | Get attached public keys |
-| [**getMetricsV1()**](VPSVirtualMachineApi.md#getMetricsV1) | **GET** /api/vps/v1/virtual-machines/{virtualMachineId}/metrics | Get metrics |
+| [**getCPUUsageProcessSnapshotsV1()**](VPSVirtualMachineApi.md#getCPUUsageProcessSnapshotsV1) | **GET** /api/vps/v1/virtual-machines/{virtualMachineId}/cpu-usage-processes | Get CPU usage process snapshots |
+| [**getMetricsV2()**](VPSVirtualMachineApi.md#getMetricsV2) | **GET** /api/vps/v2/virtual-machines/{virtualMachineId}/metrics | Get metrics |
 | [**getVirtualMachineDetailsV1()**](VPSVirtualMachineApi.md#getVirtualMachineDetailsV1) | **GET** /api/vps/v1/virtual-machines/{virtualMachineId} | Get virtual machine details |
 | [**getVirtualMachinesV1()**](VPSVirtualMachineApi.md#getVirtualMachinesV1) | **GET** /api/vps/v1/virtual-machines | Get virtual machines |
 | [**purchaseNewVirtualMachineV1()**](VPSVirtualMachineApi.md#purchaseNewVirtualMachineV1) | **POST** /api/vps/v1/virtual-machines | Purchase new virtual machine |
 | [**recreateVirtualMachineV1()**](VPSVirtualMachineApi.md#recreateVirtualMachineV1) | **POST** /api/vps/v1/virtual-machines/{virtualMachineId}/recreate | Recreate virtual machine |
+| [**removeCPULimitV1()**](VPSVirtualMachineApi.md#removeCPULimitV1) | **DELETE** /api/vps/v1/virtual-machines/{virtualMachineId}/cpu-limit | Remove CPU limit |
 | [**resetHostnameV1()**](VPSVirtualMachineApi.md#resetHostnameV1) | **DELETE** /api/vps/v1/virtual-machines/{virtualMachineId}/hostname | Reset hostname |
 | [**restartVirtualMachineV1()**](VPSVirtualMachineApi.md#restartVirtualMachineV1) | **POST** /api/vps/v1/virtual-machines/{virtualMachineId}/restart | Restart virtual machine |
 | [**setHostnameV1()**](VPSVirtualMachineApi.md#setHostnameV1) | **PUT** /api/vps/v1/virtual-machines/{virtualMachineId}/hostname | Set hostname |
@@ -21,15 +22,15 @@ All URIs are relative to https://developers.hostinger.com, except if the operati
 | [**stopVirtualMachineV1()**](VPSVirtualMachineApi.md#stopVirtualMachineV1) | **POST** /api/vps/v1/virtual-machines/{virtualMachineId}/stop | Stop virtual machine |
 
 
-## `getAttachedPublicKeysV1()`
+## `getCPUUsageProcessSnapshotsV1()`
 
 ```php
-getAttachedPublicKeysV1($virtualMachineId, $page): \Hostinger\Model\VPSV1PublicKeyListResponse
+getCPUUsageProcessSnapshotsV1($virtualMachineId): \Hostinger\Model\VPSV1CpuUsageProcessCpuUsageProcessResource[]
 ```
 
-Get attached public keys
+Get CPU usage process snapshots
 
-Retrieve public keys attached to a specified virtual machine.  Use this endpoint to view SSH keys configured for specific VPS instances.
+Retrieve the processes recorded when a specified virtual machine reached high CPU usage.  Returns up to 3 latest snapshots from the last 30 days, newest first. A snapshot is recorded when the virtual machine hits high CPU usage (CPU limit applied, or the virtual machine stopped or suspended for CPU overuse). Processes of one snapshot share the same `created_at` and are ordered by CPU usage, highest first.  This is not live `ps` output, and long command lines are truncated. An empty list means no snapshot was recorded in the last 30 days.  Use this endpoint to find which processes caused a CPU limit.  400 `[VPS:2012]`: process snapshots are temporarily unavailable, retry later.
 
 ### Example
 
@@ -44,13 +45,12 @@ $config = Hostinger\Configuration::getDefaultConfiguration()->setAccessToken('YO
 
 $apiInstance = new Hostinger\Api\VPSVirtualMachineApi(config: $config);
 $virtualMachineId = 1268054; // int | Virtual Machine ID
-$page = 1; // int | Page number
 
 try {
-    $result = $apiInstance->getAttachedPublicKeysV1($virtualMachineId, $page);
+    $result = $apiInstance->getCPUUsageProcessSnapshotsV1($virtualMachineId);
     print_r($result);
 } catch (Exception $e) {
-    echo 'Exception when calling VPSVirtualMachineApi->getAttachedPublicKeysV1: ', $e->getMessage(), PHP_EOL;
+    echo 'Exception when calling VPSVirtualMachineApi->getCPUUsageProcessSnapshotsV1: ', $e->getMessage(), PHP_EOL;
 }
 ```
 
@@ -59,25 +59,24 @@ try {
 | Name | Type | Description  | Notes |
 | ------------- | ------------- | ------------- | ------------- |
 | **virtualMachineId** | **int**| Virtual Machine ID | |
-| **page** | **int**| Page number | [optional] |
 
 ### Return type
 
-[**\Hostinger\Model\VPSV1PublicKeyListResponse**](../Model/VPSV1PublicKeyListResponse.md)
+[**\Hostinger\Model\VPSV1CpuUsageProcessCpuUsageProcessResource[]**](../Model/VPSV1CpuUsageProcessCpuUsageProcessResource.md)
 
 [[Back to top]](#) [[Back to API list]](../../README.md#endpoints)
 [[Back to Model list]](../../README.md#models)
 [[Back to README]](../../README.md)
 
-## `getMetricsV1()`
+## `getMetricsV2()`
 
 ```php
-getMetricsV1($virtualMachineId, $dateFrom, $dateTo): \Hostinger\Model\VPSV1MetricsMetricsCollection
+getMetricsV2($virtualMachineId, $period): \Hostinger\Model\VPSV2MetricsUsageMetricsResource
 ```
 
 Get metrics
 
-Retrieve historical metrics for a specified virtual machine.  It includes the following metrics:  - CPU usage - Memory usage - Disk usage - Network usage - Uptime  Use this endpoint to monitor VPS performance and resource utilization over time.
+Retrieve time-series usage metrics for a specified virtual machine for the requested trailing period.  It includes the following metrics:  - CPU usage, including throttling - Memory usage - Disk usage - Bandwidth - Uptime - CPU limit  Use this endpoint to monitor VPS performance and resource utilization over time.
 
 ### Example
 
@@ -92,14 +91,13 @@ $config = Hostinger\Configuration::getDefaultConfiguration()->setAccessToken('YO
 
 $apiInstance = new Hostinger\Api\VPSVirtualMachineApi(config: $config);
 $virtualMachineId = 1268054; // int | Virtual Machine ID
-$dateFrom = 2025-05-01T00:00Z; // \DateTime
-$dateTo = 2025-06-01T00:00Z; // \DateTime
+$period = daily; // string | Trailing time range: daily (5m resolution), weekly/monthly (1h), 6months (1d)
 
 try {
-    $result = $apiInstance->getMetricsV1($virtualMachineId, $dateFrom, $dateTo);
+    $result = $apiInstance->getMetricsV2($virtualMachineId, $period);
     print_r($result);
 } catch (Exception $e) {
-    echo 'Exception when calling VPSVirtualMachineApi->getMetricsV1: ', $e->getMessage(), PHP_EOL;
+    echo 'Exception when calling VPSVirtualMachineApi->getMetricsV2: ', $e->getMessage(), PHP_EOL;
 }
 ```
 
@@ -108,12 +106,11 @@ try {
 | Name | Type | Description  | Notes |
 | ------------- | ------------- | ------------- | ------------- |
 | **virtualMachineId** | **int**| Virtual Machine ID | |
-| **dateFrom** | **\DateTime**|  | |
-| **dateTo** | **\DateTime**|  | |
+| **period** | **string**| Trailing time range: daily (5m resolution), weekly/monthly (1h), 6months (1d) | |
 
 ### Return type
 
-[**\Hostinger\Model\VPSV1MetricsMetricsCollection**](../Model/VPSV1MetricsMetricsCollection.md)
+[**\Hostinger\Model\VPSV2MetricsUsageMetricsResource**](../Model/VPSV2MetricsUsageMetricsResource.md)
 
 [[Back to top]](#) [[Back to API list]](../../README.md#endpoints)
 [[Back to Model list]](../../README.md#models)
@@ -216,7 +213,7 @@ purchaseNewVirtualMachineV1($vPSV1VirtualMachinePurchaseRequest): \Hostinger\Mod
 
 Purchase new virtual machine
 
-Purchase and setup a new virtual machine.  If virtual machine setup fails for any reason, login to [hPanel](https://hpanel.hostinger.com/) and complete the setup manually.  If no payment method is provided, your default payment method will be used automatically.  Use this endpoint to create new VPS instances.
+Purchase and setup a new virtual machine.  If virtual machine setup fails for any reason, login to [hPanel](https://hpanel.hostinger.com/) and complete the setup manually.  If no payment method is provided, your default payment method will be used automatically.  If the response is `202 Accepted`, the payment is still being processed and the virtual machine was not set up. Login to [hPanel](https://hpanel.hostinger.com/) and complete the setup manually.  Use this endpoint to create new VPS instances.
 
 ### Example
 
@@ -262,7 +259,7 @@ recreateVirtualMachineV1($virtualMachineId, $vPSV1VirtualMachineRecreateRequest)
 
 Recreate virtual machine
 
-Recreate a virtual machine from scratch.  The recreation process involves reinstalling the operating system and resetting the virtual machine to its initial state. Snapshots, if there are any, will be deleted.  ## Password Requirements Password will be checked against leaked password databases.  Requirements for the password are: - At least 8 characters long - At least one uppercase letter - At least one lowercase letter - At least one number - Is not leaked publicly  **This operation is irreversible and will result in the loss of all data stored on the virtual machine!**  Use this endpoint to completely rebuild VPS instances with fresh OS installation.
+Recreate a virtual machine from scratch.  The recreation process involves reinstalling the operating system and resetting the virtual machine to its initial state. Snapshots, if there are any, will be deleted.  ## Password Requirements Password will be checked against leaked password databases.  Requirements for the password are: - At least 12 characters long - At least one uppercase letter - At least one lowercase letter - At least one number - Is not leaked publicly  **This operation is irreversible and will result in the loss of all data stored on the virtual machine!**  Use this endpoint to completely rebuild VPS instances with fresh OS installation.
 
 ### Example
 
@@ -297,6 +294,52 @@ try {
 ### Return type
 
 [**\Hostinger\Model\VPSV1ActionActionResource**](../Model/VPSV1ActionActionResource.md)
+
+[[Back to top]](#) [[Back to API list]](../../README.md#endpoints)
+[[Back to Model list]](../../README.md#models)
+[[Back to README]](../../README.md)
+
+## `removeCPULimitV1()`
+
+```php
+removeCPULimitV1($virtualMachineId): \Hostinger\Model\CommonSuccessEmptyResource
+```
+
+Remove CPU limit
+
+Remove the CPU limit (throttling) applied to a specified virtual machine after sustained high CPU usage.  Only one manual removal is allowed per 7 days per virtual machine. Once that quota is used, the limit is lifted automatically after CPU usage stays well below the limit; no exact time can be given.  Use this endpoint to restore full CPU performance after fixing what caused the high CPU usage.  400 `[VPS:2057]`: no CPU limit is applied to the virtual machine. 400 `[VPS:2006]`: the manual removal was already used in the last 7 days.
+
+### Example
+
+```php
+<?php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+
+// Configure Bearer authorization: apiToken
+$config = Hostinger\Configuration::getDefaultConfiguration()->setAccessToken('YOUR_ACCESS_TOKEN');
+
+
+$apiInstance = new Hostinger\Api\VPSVirtualMachineApi(config: $config);
+$virtualMachineId = 1268054; // int | Virtual Machine ID
+
+try {
+    $result = $apiInstance->removeCPULimitV1($virtualMachineId);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling VPSVirtualMachineApi->removeCPULimitV1: ', $e->getMessage(), PHP_EOL;
+}
+```
+
+### Parameters
+
+| Name | Type | Description  | Notes |
+| ------------- | ------------- | ------------- | ------------- |
+| **virtualMachineId** | **int**| Virtual Machine ID | |
+
+### Return type
+
+[**\Hostinger\Model\CommonSuccessEmptyResource**](../Model/CommonSuccessEmptyResource.md)
 
 [[Back to top]](#) [[Back to API list]](../../README.md#endpoints)
 [[Back to Model list]](../../README.md#models)
@@ -688,7 +731,7 @@ stopVirtualMachineV1($virtualMachineId): \Hostinger\Model\VPSV1ActionActionResou
 
 Stop virtual machine
 
-Stop a specified virtual machine.  If the virtual machine is already stopped, the request will still be processed without any effect.  Use this endpoint to power off running VPS instances.
+Stop a specified virtual machine.  If the virtual machine is already stopped, the request will still be processed without any effect.  This is a compute-only power state change and does not affect billing. To stop future charges, disable auto-renewal on the owning subscription.  Use this endpoint to power off running VPS instances.
 
 ### Example
 
