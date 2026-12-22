@@ -42,7 +42,7 @@ function hostinger_OSTemplateLoader(array $params, bool $withEmpty = true): arra
     $apiClient = new VPSOSTemplatesApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
     $templates = $apiClient->getTemplatesV1();
 
-    $options = [null => ''];
+    $options = ['' => ''];
 
     foreach ($templates as $tpl) {
         $options[$tpl->getId()] = $tpl->getName();
