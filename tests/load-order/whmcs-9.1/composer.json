@@ -1,0 +1,20 @@
+{
+  "name": "hostinger/whmcs-module-load-order-whmcs-9-1",
+  "description": "Stands in for the WHMCS 9.1 vendor tree: Illuminate Container 9.x with psr/container 1.1.2, the typed psr/http-message 1.1, Guzzle 7, Laminas Diactoros 3, webmozart/assert 1.12 and symfony/string 6.2, for tests/load-order/check.php. Guzzle and Diactoros are the nearest releases without security advisories to the 7.10.4 and 3.8.0 WHMCS ships.",
+  "type": "project",
+  "require": {
+    "illuminate/container": "^9.0",
+    "psr/http-message": "1.1",
+    "webmozart/assert": "1.12.1",
+    "symfony/string": "6.2.*",
+    "guzzlehttp/guzzle": "^7.10",
+    "laminas/laminas-diactoros": "^3.8",
+    "psr/container": "1.1.2"
+  },
+  "config": {
+    "platform": {
+      "php": "8.2.0"
+    }
+  },
+  "license": "MIT"
+}

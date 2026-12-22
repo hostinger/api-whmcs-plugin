@@ -4,27 +4,48 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\Exception\GuzzleException;
+use HostingerWhmcsVendor\GuzzleHttp\ClientInterface;
+use HostingerWhmcsVendor\GuzzleHttp\Exception\GuzzleException;
 use Hostinger\Api\VPSVirtualMachineApi;
 use Hostinger\ApiException;
 use Hostinger\Configuration;
-use Hostinger\Model\VPSV1MetricsMetricsCollection;
-use Hostinger\Model\VPSV1MetricsMetricsResource;
 use Hostinger\Model\VPSV1VirtualMachineVirtualMachineResource;
+use Hostinger\Model\VPSV2MetricsUsageMetricsResourcePointsInner;
 use WHMCS\Database\Capsule;
 use WHMCS\Service\Status;
 
-require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/include/constants.php';
+// Without vendor/ every API call fails with HOSTINGER_MISSING_VENDOR_ERROR
+// (see getHostingerApi()) instead of a fatal error on every WHMCS page.
+if (isHostingerVendorInstalled()) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
 require_once __DIR__ . '/include/adminarea.php';
 require_once __DIR__ . '/include/clientarea.php';
 require_once __DIR__ . '/include/loaders.php';
+
+function isHostingerVendorInstalled(): bool
+{
+    return is_file(__DIR__ . '/vendor/autoload.php');
+}
+
+/**
+ * @throws RuntimeException when vendor/ is missing
+ */
+function assertHostingerVendorInstalled(): void
+{
+    if (!isHostingerVendorInstalled()) {
+        throw new RuntimeException(HOSTINGER_MISSING_VENDOR_ERROR);
+    }
+}
 
 /**
  * @throws Exception
  */
 function getHostingerApiConfig(array $params): Configuration
 {
+    assertHostingerVendorInstalled();
+
     $server = Capsule::table('tblservers')->find($params['serverid']);
     if (!$server) {
         throw new Exception('Server credentials not found');
@@ -35,6 +56,30 @@ function getHostingerApiConfig(array $params): Configuration
     return Configuration::getDefaultConfiguration()
         ->setAccessToken($decrypted['password'])
         ->setHost("https://$server->hostname");
+}
+
+/**
+ * Builds an SDK API object for the service's server, or for $config when given.
+ *
+ * @template T of object
+ * @param class-string<T> $class
+ * @return T
+ * @throws Exception
+ */
+function getHostingerApi(string $class, array $params, ?Configuration $config = null): object
+{
+    assertHostingerVendorInstalled();
+
+    return new $class(config: $config ?? getHostingerApiConfig($params), client: HostingerHttpClient::$client);
+}
+
+/**
+ * The HTTP client API objects are built with. Null, the default, lets the SDK
+ * build its own; tests set a client backed by a Guzzle MockHandler.
+ */
+final class HostingerHttpClient
+{
+    public static ?ClientInterface $client = null;
 }
 
 function getHostingerVirtualMachineId(array $params): int
@@ -94,7 +139,7 @@ function getHostingerServerParameter(array $params, string $key): mixed
 }
 
 /**
- * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+ * @throws \HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\ExceptionInterface
  * @throws GuzzleException
  * @throws ApiException
  */
@@ -104,7 +149,7 @@ function getHostingerServerDetails(array $params, $force = false): array
     $lastUpdate = (int) getHostingerServerParameter($params, HOSTINGER_PARAMETER_LAST_UPDATE);
 
     if ($force || $actionsLock === 'locked' || time() - $lastUpdate > 5 * 60) {
-        $apiClient = new VPSVirtualMachineApi(getHostingerApiConfig($params));
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $virtualMachine = $apiClient->getVirtualMachineDetailsV1(getHostingerVirtualMachineId($params));
 
         $dedicatedIp = $virtualMachine->getIpv4()[0]?->getAddress();
@@ -152,35 +197,127 @@ function getHostingerServerDetails(array $params, $force = false): array
     ];
 }
 
-function getLatestHostingerMetric(?VPSV1MetricsMetricsResource $metric): ?float
+/**
+ * The last non-null disk used_avg, in bytes, over points ordered oldest first.
+ *
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $points
+ */
+function getLatestHostingerDiskUsage(array $points): ?float
 {
-    $usage = (array) $metric?->getUsage();
-    $latest = array_pop($usage);
+    foreach (array_reverse($points) as $point) {
+        $value = $point->getDisk()?->getUsedAvg();
+        if ($value !== null) {
+            return (float) $value;
+        }
+    }
 
-    return is_numeric($latest) ? (float) $latest : null;
+    return null;
 }
 
 /**
- * Builds the tblhosting usage columns from the latest metrics, in MB. A metric
- * the API didn't return leaves its stored usage untouched instead of zeroing it.
+ * Sums bandwidth.total, in bytes, over points whose interval starts in
+ * [$from, $to). Null when no point in the range carries a value.
+ *
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $points
  */
-function getHostingerUsageUpdate(VPSV1MetricsMetricsCollection $metrics): array
+function sumHostingerBandwidth(array $points, int $from, int $to = PHP_INT_MAX): ?float
 {
-    $diskUsage = getLatestHostingerMetric($metrics->getDiskSpace());
-    $incomingTraffic = getLatestHostingerMetric($metrics->getIncomingTraffic());
-    $outgoingTraffic = getLatestHostingerMetric($metrics->getOutgoingTraffic());
+    $sum = null;
+    foreach ($points as $point) {
+        $timestamp = $point->getTimestamp();
+        $total = $point->getBandwidth()?->getTotal();
+        if ($timestamp === null || $total === null || $timestamp < $from || $timestamp >= $to) {
+            continue;
+        }
+
+        $sum = ($sum ?? 0) + $total;
+    }
+
+    return $sum;
+}
+
+/**
+ * 00:00 UTC on the 1st of $now's month, when the Hostinger bandwidth quota resets.
+ */
+function getHostingerMonthStart(DateTimeImmutable $now): int
+{
+    return $now->setTimezone(new DateTimeZone('UTC'))->modify('first day of this month midnight')->getTimestamp();
+}
+
+/**
+ * Whether the 30-day window of the API's hourly (monthly) metrics starts after
+ * the 1st, as it does on the 31st, so daily points must fill the gap.
+ */
+function hostingerHourlyMetricsMissMonthStart(DateTimeImmutable $now): bool
+{
+    return $now->getTimestamp() - HOSTINGER_HOURLY_METRICS_WINDOW > getHostingerMonthStart($now);
+}
+
+/**
+ * Builds the tblhosting usage columns, in MB, from v2 metric points: bandwidth
+ * used since $monthStart (the API reports per-interval deltas) and the latest
+ * disk usage, both from the hourly points. $daily fills the days before the
+ * first whole day of $hourly when the hourly window misses the start of the
+ * month. A metric the API didn't return leaves its stored usage untouched
+ * instead of zeroing it.
+ *
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $hourly
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[]|null $daily
+ */
+function getHostingerUsageUpdate(int $monthStart, array $hourly, ?array $daily = null): array
+{
+    $bandwidth = sumHostingerBandwidth($hourly, $monthStart);
+
+    $firstHourly = ($hourly[0] ?? null)?->getTimestamp();
+    if ($daily !== null && $firstHourly !== null && $monthStart < $firstHourly) {
+        $cutoff = (int) (ceil($firstHourly / 86400) * 86400);
+        $earlier = sumHostingerBandwidth($daily, $monthStart, $cutoff);
+        if ($earlier !== null) {
+            $bandwidth = $earlier + (sumHostingerBandwidth($hourly, $cutoff) ?? 0);
+        }
+    }
 
     $update = ['lastupdate' => Capsule::raw('now()')];
 
+    if ($bandwidth !== null) {
+        $update['bwusage'] = $bandwidth / 1024 / 1024;
+    }
+
+    $diskUsage = getLatestHostingerDiskUsage($hourly);
     if ($diskUsage !== null) {
         $update['diskusage'] = $diskUsage / 1024 / 1024;
     }
 
-    if ($incomingTraffic !== null || $outgoingTraffic !== null) {
-        $update['bwusage'] = (($incomingTraffic ?? 0) + ($outgoingTraffic ?? 0)) / 1024 / 1024;
+    return $update;
+}
+
+/**
+ * Fetches one virtual machine's metrics and builds its usage columns. When
+ * the daily points needed on the 31st can't be fetched, the failure goes to
+ * $onDailyFailure and bandwidth keeps its stored value rather than losing
+ * the hours before the hourly window; disk is still updated.
+ *
+ * @throws Throwable when the monthly metrics can't be fetched
+ */
+function fetchHostingerUsageUpdate(VPSVirtualMachineApi $apiClient, int $virtualMachineId, DateTimeImmutable $now, callable $onDailyFailure): array
+{
+    $monthStart = getHostingerMonthStart($now);
+    $hourly = $apiClient->getMetricsV2($virtualMachineId, 'monthly')->getPoints() ?? [];
+    if (!hostingerHourlyMetricsMissMonthStart($now)) {
+        return getHostingerUsageUpdate($monthStart, $hourly);
     }
 
-    return $update;
+    try {
+        $daily = $apiClient->getMetricsV2($virtualMachineId, '6months')->getPoints() ?? [];
+    } catch (Throwable $e) {
+        $onDailyFailure($e);
+        $update = getHostingerUsageUpdate($monthStart, $hourly);
+        unset($update['bwusage']);
+
+        return $update;
+    }
+
+    return getHostingerUsageUpdate($monthStart, $hourly, $daily);
 }
 
 function markHostingerServerDetailsObsolete(array $params): void

@@ -9,7 +9,13 @@ use WHMCS\Database\Capsule;
 
 function hostinger_UpdateServerDetails(array $params): string
 {
-    getHostingerServerDetails($params, force: true);
+    try {
+        getHostingerServerDetails($params, force: true);
+    } catch (Throwable $e) {
+        logHostingerError(__FUNCTION__, $params, $e);
+
+        return extractErrorFromThrowable($e);
+    }
 
     return 'success';
 }
