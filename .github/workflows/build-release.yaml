@@ -15,6 +15,20 @@ jobs:
       - name: Repo checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # Build before the tag so a failed build publishes nothing.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          tools: composer:2.11.4
+          coverage: none
+
+      - name: Build the release zip with the prefixed vendor/
+        run: build/build-release-zip.sh
+
+      - name: Mocked smoke test against the built vendor/
+        run: php tests/smoke/smoke.php
+
       - name: Bump version and push tag
         id: bump
         uses: mathieudutour/github-tag-action@a22cf08638b34d5badda920f9daf6e72c477b07b # v6.2
@@ -26,3 +40,6 @@ jobs:
         with:
           tag: ${{ steps.bump.outputs.new_tag }}
           generateReleaseNotes: true
+          artifacts: hostinger-whmcs-module.zip
+          artifactContentType: application/zip
+          artifactErrorsFailBuild: true

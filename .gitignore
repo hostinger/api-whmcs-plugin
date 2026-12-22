@@ -2,3 +2,5 @@
 docker/
 tests/load-order/*/vendor/
 build/php-scoper-*.phar
+modules/servers/hostinger/vendor/
+/hostinger-whmcs-module.zip

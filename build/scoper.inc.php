@@ -28,7 +28,9 @@ return [
             ->ignoreVCS(true)
             ->ignoreDotFiles(false)
             ->in('vendor')
-            ->notPath('#^composer/(autoload_.*|ClassLoader|InstalledVersions|platform_check|installed)\.php$#'),
+            ->notPath('#^composer/(autoload_.*|ClassLoader|InstalledVersions|platform_check|installed)\.php$#')
+            // The SDK's generated docs and tests are most of its size and never run.
+            ->notPath('#^hostinger/api-php-sdk/(docs/|tests/|README\.md$|CODEOWNERS$|phpstan\.neon$|phpunit\.xml\.dist$)#'),
     ],
     'exclude-files' => $globalFiles,
     'exclude-namespaces' => ['Hostinger', 'Symfony\\Polyfill'],

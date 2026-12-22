@@ -1,7 +1,7 @@
 #!/bin/sh
-# Rebuilds modules/servers/hostinger/vendor/ from composer.lock with every
-# third-party namespace prefixed (see build/scoper.inc.php). Never edit files
-# in vendor/; change composer.json, run `composer update` there, then this.
+# Builds modules/servers/hostinger/vendor/ from composer.lock with every
+# third-party namespace prefixed (see build/scoper.inc.php). vendor/ is not in
+# git: it ships in the release zip (build/build-release-zip.sh).
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
