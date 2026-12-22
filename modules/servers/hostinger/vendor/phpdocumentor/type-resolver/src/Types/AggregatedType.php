@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of phpDocumentor.
  *
@@ -7,18 +8,14 @@
  *
  * @link      http://phpdoc.org
  */
-
-declare(strict_types=1);
-
-namespace phpDocumentor\Reflection\Types;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\Types;
 
 use ArrayIterator;
 use IteratorAggregate;
-use phpDocumentor\Reflection\Type;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
 use function array_key_exists;
 use function implode;
-
 /**
  * Base class for aggregated types like Compound and Intersection
  *
@@ -35,10 +32,8 @@ abstract class AggregatedType implements Type, IteratorAggregate
      * @var array<int, Type>
      */
     private $types = [];
-
     /** @var string */
     private $token;
-
     /**
      * @param array<Type> $types
      */
@@ -47,10 +42,8 @@ abstract class AggregatedType implements Type, IteratorAggregate
         foreach ($types as $type) {
             $this->add($type);
         }
-
         $this->token = $token;
     }
-
     /**
      * Returns the type at the given index.
      */
@@ -59,10 +52,8 @@ abstract class AggregatedType implements Type, IteratorAggregate
         if (!$this->has($index)) {
             return null;
         }
-
         return $this->types[$index];
     }
-
     /**
      * Tests if this compound type has a type with the given index.
      */
@@ -70,7 +61,6 @@ abstract class AggregatedType implements Type, IteratorAggregate
     {
         return array_key_exists($index, $this->types);
     }
-
     /**
      * Tests if this compound type contains the given type.
      */
@@ -79,13 +69,11 @@ abstract class AggregatedType implements Type, IteratorAggregate
         foreach ($this->types as $typePart) {
             // if the type is duplicate; do not add it
             if ((string) $typePart === (string) $type) {
-                return true;
+                return \true;
             }
         }
-
-        return false;
+        return \false;
     }
-
     /**
      * Returns a rendered output of the Type as it would be used in a DocBlock.
      */
@@ -93,7 +81,6 @@ abstract class AggregatedType implements Type, IteratorAggregate
     {
         return implode($this->token, $this->types);
     }
-
     /**
      * @return ArrayIterator<int, Type>
      */
@@ -101,7 +88,6 @@ abstract class AggregatedType implements Type, IteratorAggregate
     {
         return new ArrayIterator($this->types);
     }
-
     /**
      * @psalm-suppress ImpureMethodCall
      */
@@ -111,15 +97,12 @@ abstract class AggregatedType implements Type, IteratorAggregate
             foreach ($type->getIterator() as $subType) {
                 $this->add($subType);
             }
-
             return;
         }
-
         // if the type is duplicate; do not add it
         if ($this->contains($type)) {
             return;
         }
-
         $this->types[] = $type;
     }
 }

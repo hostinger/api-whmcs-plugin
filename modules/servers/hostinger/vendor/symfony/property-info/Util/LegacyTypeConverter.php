@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\PropertyInfo\Util;
 
-namespace Symfony\Component\PropertyInfo\Util;
-
-use Symfony\Component\PropertyInfo\Type as LegacyType;
-use Symfony\Component\TypeInfo\Type;
-
+use HostingerWhmcsVendor\Symfony\Component\PropertyInfo\Type as LegacyType;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 /**
  * @internal
  */
@@ -27,10 +25,8 @@ class LegacyTypeConverter
         if (null === $legacyTypes || [] === $legacyTypes) {
             return null;
         }
-
-        $nullable = false;
+        $nullable = \false;
         $types = [];
-
         foreach ($legacyTypes as $legacyType) {
             switch ($legacyType->getBuiltinType()) {
                 case LegacyType::BUILTIN_TYPE_ARRAY:
@@ -60,7 +56,6 @@ class LegacyTypeConverter
                     } else {
                         $typeInfoType = Type::object($legacyType->getClassName());
                     }
-
                     break;
                 case LegacyType::BUILTIN_TYPE_RESOURCE:
                     $typeInfoType = Type::resource();
@@ -75,20 +70,16 @@ class LegacyTypeConverter
                     $typeInfoType = null;
                     break;
             }
-
             if (LegacyType::BUILTIN_TYPE_NULL === $legacyType->getBuiltinType() || $legacyType->isNullable()) {
-                $nullable = true;
+                $nullable = \true;
             }
-
             if (null !== $typeInfoType) {
                 $types[] = $typeInfoType;
             }
         }
-
         if (1 === \count($types)) {
             return $nullable ? Type::nullable($types[0]) : $types[0];
         }
-
         return $nullable ? Type::nullable(Type::union(...$types)) : Type::union(...$types);
     }
 }

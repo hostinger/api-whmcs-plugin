@@ -110,8 +110,6 @@ function hostinger_UsageUpdate(array $params): void
 {
     $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
     $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-    $monthStart = getHostingerMonthStart($now);
-    $needsDaily = hostingerHourlyMetricsMissMonthStart($now);
 
     $services = Capsule::table('tblhosting')
         ->where('server', $params['serverid'])
@@ -125,11 +123,11 @@ function hostinger_UsageUpdate(array $params): void
         }
 
         try {
-            $update = getHostingerUsageUpdate(
-                $monthStart,
-                $apiClient->getMetricsV2($virtualMachineId, 'monthly')->getPoints() ?? [],
-                $apiClient->getMetricsV2($virtualMachineId, 'daily')->getPoints() ?? [],
-                $needsDaily ? ($apiClient->getMetricsV2($virtualMachineId, '6months')->getPoints() ?? []) : null,
+            $update = fetchHostingerUsageUpdate(
+                $apiClient,
+                $virtualMachineId,
+                $now,
+                fn (Throwable $e) => logHostingerError(__FUNCTION__, $params, $e),
             );
 
             Capsule::table('tblhosting')

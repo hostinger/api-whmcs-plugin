@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,12 +9,10 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection\Types;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\Types;
 
 use function preg_match;
 use function substr;
-
 /**
  * Represents an array type as described in the PSR-5, the PHPDoc Standard.
  *
@@ -34,17 +31,13 @@ class Array_ extends AbstractList
         if ($this->valueType === null) {
             return 'array';
         }
-
         $valueTypeString = (string) $this->valueType;
-
         if ($this->keyType) {
             return 'array<' . $this->keyType . ', ' . $valueTypeString . '>';
         }
-
         if (!preg_match('/[^\w\\\\]/', $valueTypeString) || substr($valueTypeString, -2, 2) === '[]') {
             return $valueTypeString . '[]';
         }
-
         return 'array<' . $valueTypeString . '>';
     }
 }

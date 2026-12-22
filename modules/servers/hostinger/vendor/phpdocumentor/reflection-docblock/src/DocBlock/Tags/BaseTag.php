@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,12 +9,10 @@ declare(strict_types=1);
  *
  * @link http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags;
-
-use phpDocumentor\Reflection\DocBlock;
-use phpDocumentor\Reflection\DocBlock\Description;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Description;
 /**
  * Parses a tag definition for a DocBlock.
  */
@@ -23,10 +20,8 @@ abstract class BaseTag implements DocBlock\Tag
 {
     /** @var string Name of the tag */
     protected string $name = '';
-
     /** @var Description|null Description of the tag. */
     protected ?Description $description = null;
-
     /**
      * Gets the name of this tag.
      *
@@ -36,18 +31,15 @@ abstract class BaseTag implements DocBlock\Tag
     {
         return $this->name;
     }
-
     public function getDescription(): ?Description
     {
         return $this->description;
     }
-
     public function render(?Formatter $formatter = null): string
     {
         if ($formatter === null) {
             $formatter = new Formatter\PassthroughFormatter();
         }
-
         return $formatter->format($this);
     }
 }

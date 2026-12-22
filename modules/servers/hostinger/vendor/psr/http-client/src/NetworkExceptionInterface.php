@@ -1,9 +1,8 @@
 <?php
 
-namespace Psr\Http\Client;
+namespace HostingerWhmcsVendor\Psr\Http\Client;
 
-use Psr\Http\Message\RequestInterface;
-
+use HostingerWhmcsVendor\Psr\Http\Message\RequestInterface;
 /**
  * Thrown when the request cannot be completed because of network issues.
  *

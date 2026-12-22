@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * phpDocumentor
  *
@@ -10,8 +9,7 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection;
 
 /**
  * Interface for Api Elements
@@ -22,7 +20,6 @@ interface Element
      * Returns the Fqsen of the element.
      */
     public function getFqsen(): Fqsen;
-
     /**
      * Returns the name of the element.
      */

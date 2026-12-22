@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Attribute;
 
-namespace Symfony\Component\Serializer\Attribute;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
 /**
  * @author Kévin Dunglas <dunglas@gmail.com>
  */
@@ -23,25 +21,21 @@ class Groups
      * @var string[]
      */
     public readonly array $groups;
-
     /**
      * @param string|string[] $groups The groups to define on the attribute target
      */
     public function __construct(string|array $groups)
     {
         $this->groups = (array) $groups;
-
         if (!$this->groups) {
             throw new InvalidArgumentException(\sprintf('Parameter given to "%s" cannot be empty.', static::class));
         }
-
         foreach ($this->groups as $group) {
             if (!\is_string($group) || '' === $group) {
                 throw new InvalidArgumentException(\sprintf('Parameter given to "%s" must be a string or an array of non-empty strings.', static::class));
             }
         }
     }
-
     /**
      * @return string[]
      */
@@ -51,7 +45,6 @@ class Groups
         return $this->groups;
     }
 }
-
-if (!class_exists(\Symfony\Component\Serializer\Annotation\Groups::class, false)) {
-    class_alias(Groups::class, \Symfony\Component\Serializer\Annotation\Groups::class);
+if (!class_exists(\HostingerWhmcsVendor\Symfony\Component\Serializer\Annotation\Groups::class, \false)) {
+    class_alias(Groups::class, \HostingerWhmcsVendor\Symfony\Component\Serializer\Annotation\Groups::class);
 }

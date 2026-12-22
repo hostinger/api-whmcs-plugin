@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\TypeInfo\Exception;
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo\Exception;
 
 /**
  * @author Mathias Arlaud <mathias.arlaud@gmail.com>
@@ -17,12 +16,8 @@ namespace Symfony\Component\TypeInfo\Exception;
  */
 class UnsupportedException extends \LogicException implements ExceptionInterface
 {
-    public function __construct(
-        string $message,
-        public readonly mixed $subject,
-        int $code = 0,
-        ?\Throwable $previous = null,
-    ) {
+    public function __construct(string $message, public readonly mixed $subject, int $code = 0, ?\Throwable $previous = null)
+    {
         parent::__construct($message, $code, $previous);
     }
 }

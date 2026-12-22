@@ -8,20 +8,18 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer;
 
-namespace Symfony\Component\Serializer\Normalizer;
-
-use Symfony\Component\Mime\Address;
-use Symfony\Component\Mime\Header\HeaderInterface;
-use Symfony\Component\Mime\Header\Headers;
-use Symfony\Component\Mime\Header\UnstructuredHeader;
-use Symfony\Component\Mime\Part\AbstractPart;
-use Symfony\Component\Mime\RawMessage;
-use Symfony\Component\Serializer\Exception\LogicException;
-use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
-use Symfony\Component\Serializer\SerializerAwareInterface;
-use Symfony\Component\Serializer\SerializerInterface;
-
+use HostingerWhmcsVendor\Symfony\Component\Mime\Address;
+use HostingerWhmcsVendor\Symfony\Component\Mime\Header\HeaderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Mime\Header\Headers;
+use HostingerWhmcsVendor\Symfony\Component\Mime\Header\UnstructuredHeader;
+use HostingerWhmcsVendor\Symfony\Component\Mime\Part\AbstractPart;
+use HostingerWhmcsVendor\Symfony\Component\Mime\RawMessage;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\LogicException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\NotNormalizableValueException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\SerializerAwareInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\SerializerInterface;
 /**
  * Normalize Mime message classes.
  *
@@ -35,24 +33,15 @@ final class MimeMessageNormalizer implements NormalizerInterface, DenormalizerIn
     private NormalizerInterface&DenormalizerInterface $serializer;
     private array $headerClassMap;
     private \ReflectionProperty $headersProperty;
-
     public function __construct(private readonly PropertyNormalizer $normalizer)
     {
         $this->headerClassMap = (new \ReflectionClassConstant(Headers::class, 'HEADER_CLASS_MAP'))->getValue();
         $this->headersProperty = new \ReflectionProperty(Headers::class, 'headers');
     }
-
     public function getSupportedTypes(?string $format): array
     {
-        return [
-            RawMessage::class => true,
-            Headers::class => true,
-            HeaderInterface::class => true,
-            Address::class => true,
-            AbstractPart::class => true,
-        ];
+        return [RawMessage::class => \true, Headers::class => \true, HeaderInterface::class => \true, Address::class => \true, AbstractPart::class => \true];
     }
-
     public function setSerializer(SerializerInterface $serializer): void
     {
         if (!$serializer instanceof NormalizerInterface || !$serializer instanceof DenormalizerInterface) {
@@ -61,7 +50,6 @@ final class MimeMessageNormalizer implements NormalizerInterface, DenormalizerIn
         $this->serializer = $serializer;
         $this->normalizer->setSerializer($serializer);
     }
-
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         if ($data instanceof Headers) {
@@ -69,28 +57,21 @@ final class MimeMessageNormalizer implements NormalizerInterface, DenormalizerIn
             foreach ($this->headersProperty->getValue($data) as $name => $header) {
                 $ret[$name] = $this->serializer->normalize($header, $format, $context);
             }
-
             return $ret;
         }
-
         $ret = $this->normalizer->normalize($data, $format, $context);
-
         if ($data instanceof AbstractPart) {
             $ret['class'] = $data::class;
             unset($ret['seekable'], $ret['cid'], $ret['handle']);
         }
-
         if ($data instanceof RawMessage) {
             $ret['class'] = $data::class;
-
             if (\array_key_exists('message', $ret) && null === $ret['message']) {
                 unset($ret['message']);
             }
         }
-
         return $ret;
     }
-
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         if (Headers::class === $type) {
@@ -100,10 +81,8 @@ final class MimeMessageNormalizer implements NormalizerInterface, DenormalizerIn
                     $ret[] = $this->serializer->denormalize($header, $this->headerClassMap[strtolower($header['name'])] ?? UnstructuredHeader::class, $format, $context);
                 }
             }
-
             return new Headers(...$ret);
         }
-
         if (AbstractPart::class === $type) {
             $type = $this->resolveClass($data, AbstractPart::class, $context);
             unset($data['class']);
@@ -111,35 +90,28 @@ final class MimeMessageNormalizer implements NormalizerInterface, DenormalizerIn
         } elseif (RawMessage::class === $type && !\is_array($data)) {
             // a raw message is a string, an iterable of strings or a resource
             return new RawMessage($data);
-        } elseif (\is_array($data) && is_a($type, RawMessage::class, true)) {
+        } elseif (\is_array($data) && is_a($type, RawMessage::class, \true)) {
             if (RawMessage::class === $type && \array_key_exists('class', $data)) {
                 $type = $this->resolveClass($data, RawMessage::class, $context);
             }
-
             unset($data['class']);
         }
-
         return $this->normalizer->denormalize($data, $type, $format, $context);
     }
-
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return $data instanceof RawMessage || $data instanceof Headers || $data instanceof HeaderInterface || $data instanceof Address || $data instanceof AbstractPart;
     }
-
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        return is_a($type, RawMessage::class, true) || Headers::class === $type || AbstractPart::class === $type;
+        return is_a($type, RawMessage::class, \true) || Headers::class === $type || AbstractPart::class === $type;
     }
-
     private function resolveClass(mixed $data, string $baseClass, array $context): string
     {
         $class = $data['class'] ?? null;
-
-        if (!\is_string($class) || !is_a($class, $baseClass, true)) {
+        if (!\is_string($class) || !is_a($class, $baseClass, \true)) {
             throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('Expected a subclass of "%s", got "%s".', $baseClass, \is_string($class) ? $class : get_debug_type($class)), $data, [$baseClass], $context['deserialization_path'] ?? null);
         }
-
         return $class;
     }
 }

@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,21 +9,17 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Formatter;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags\Formatter;
-
-use phpDocumentor\Reflection\DocBlock\Tag;
-use phpDocumentor\Reflection\DocBlock\Tags\Formatter;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tag;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Formatter;
 use function max;
 use function str_repeat;
 use function strlen;
-
 class AlignFormatter implements Formatter
 {
     /** @var int The maximum tag name length. */
     protected int $maxLen = 0;
-
     /**
      * @param Tag[] $tags All tags that should later be aligned with the formatter.
      */
@@ -34,17 +29,11 @@ class AlignFormatter implements Formatter
             $this->maxLen = max($this->maxLen, strlen($tag->getName()));
         }
     }
-
     /**
      * Formats the given tag to return a simple plain text version.
      */
     public function format(Tag $tag): string
     {
-        return '@' . $tag->getName() .
-            str_repeat(
-                ' ',
-                $this->maxLen - strlen($tag->getName()) + 1
-            ) .
-            $tag;
+        return '@' . $tag->getName() . str_repeat(' ', $this->maxLen - strlen($tag->getName()) + 1) . $tag;
     }
 }

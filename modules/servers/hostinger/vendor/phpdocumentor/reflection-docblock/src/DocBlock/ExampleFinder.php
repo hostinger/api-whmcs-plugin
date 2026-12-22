@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,11 +9,9 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock;
 
-namespace phpDocumentor\Reflection\DocBlock;
-
-use phpDocumentor\Reflection\DocBlock\Tags\Example;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Example;
 use function array_slice;
 use function file;
 use function getcwd;
@@ -23,34 +20,27 @@ use function is_readable;
 use function rtrim;
 use function sprintf;
 use function trim;
-
 use const DIRECTORY_SEPARATOR;
-
 /**
  * Class used to find an example file's location based on a given ExampleDescriptor.
  */
 class ExampleFinder
 {
     private string $sourceDirectory = '';
-
     /** @var string[] */
     private array $exampleDirectories = [];
-
     /**
      * Attempts to find the example contents for the given descriptor.
      */
     public function find(Example $example): string
     {
         $filename = $example->getFilePath();
-
         $file = $this->getExampleFileContents($filename);
         if ($file === null) {
             return sprintf('** File not found : %s **', $filename);
         }
-
         return implode('', array_slice($file, $example->getStartingLine() - 1, $example->getLineCount()));
     }
-
     /**
      * Registers the project's root directory where an 'examples' folder can be expected.
      */
@@ -58,7 +48,6 @@ class ExampleFinder
     {
         $this->sourceDirectory = $directory;
     }
-
     /**
      * Returns the project's root directory where an 'examples' folder can be expected.
      */
@@ -66,7 +55,6 @@ class ExampleFinder
     {
         return $this->sourceDirectory;
     }
-
     /**
      * Registers a series of directories that may contain examples.
      *
@@ -76,7 +64,6 @@ class ExampleFinder
     {
         $this->exampleDirectories = $directories;
     }
-
     /**
      * Returns a series of directories that may contain examples.
      *
@@ -86,7 +73,6 @@ class ExampleFinder
     {
         return $this->exampleDirectories;
     }
-
     /**
      * Attempts to find the requested example file and returns its contents or null if no file was found.
      *
@@ -103,7 +89,6 @@ class ExampleFinder
     private function getExampleFileContents(string $filename): ?array
     {
         $normalizedPath = null;
-
         foreach ($this->exampleDirectories as $directory) {
             $exampleFileFromConfig = $this->constructExamplePath($directory, $filename);
             if (is_readable($exampleFileFromConfig)) {
@@ -111,7 +96,6 @@ class ExampleFinder
                 break;
             }
         }
-
         if ($normalizedPath === null) {
             if (is_readable($this->getExamplePathFromSource($filename))) {
                 $normalizedPath = $this->getExamplePathFromSource($filename);
@@ -121,12 +105,9 @@ class ExampleFinder
                 $normalizedPath = $filename;
             }
         }
-
-        $lines = $normalizedPath !== null && is_readable($normalizedPath) ? file($normalizedPath) : false;
-
-        return $lines !== false ? $lines : null;
+        $lines = $normalizedPath !== null && is_readable($normalizedPath) ? file($normalizedPath) : \false;
+        return $lines !== \false ? $lines : null;
     }
-
     /**
      * Get example filepath based on the example directory inside your project.
      */
@@ -134,25 +115,18 @@ class ExampleFinder
     {
         return getcwd() . DIRECTORY_SEPARATOR . 'examples' . DIRECTORY_SEPARATOR . $file;
     }
-
     /**
      * Returns a path to the example file in the given directory..
      */
     private function constructExamplePath(string $directory, string $file): string
     {
-        return rtrim($directory, '\\/') . DIRECTORY_SEPARATOR . $file;
+        return rtrim($directory, '\/') . DIRECTORY_SEPARATOR . $file;
     }
-
     /**
      * Get example filepath based on sourcecode.
      */
     private function getExamplePathFromSource(string $file): string
     {
-        return sprintf(
-            '%s%s%s',
-            trim($this->getSourceDirectory(), '\\/'),
-            DIRECTORY_SEPARATOR,
-            trim($file, '"')
-        );
+        return sprintf('%s%s%s', trim($this->getSourceDirectory(), '\/'), DIRECTORY_SEPARATOR, trim($file, '"'));
     }
 }

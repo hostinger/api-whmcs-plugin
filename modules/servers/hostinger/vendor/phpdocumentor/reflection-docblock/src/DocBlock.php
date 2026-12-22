@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,75 +9,53 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection;
 
-namespace phpDocumentor\Reflection;
-
-use phpDocumentor\Reflection\DocBlock\Tag;
-use phpDocumentor\Reflection\DocBlock\Tags\TagWithType;
-use Webmozart\Assert\Assert;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tag;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\TagWithType;
+use HostingerWhmcsVendor\Webmozart\Assert\Assert;
 final class DocBlock
 {
     /** @var string The opening line for this docblock. */
     private string $summary;
-
     /** @var DocBlock\Description The actual description for this docblock. */
     private DocBlock\Description $description;
-
     /** @var Tag[] An array containing all the tags in this docblock; except inline. */
     private array $tags = [];
-
     /** @var Types\Context|null Information about the context of this DocBlock. */
     private ?Types\Context $context = null;
-
     /** @var Location|null Information about the location of this DocBlock. */
     private ?Location $location = null;
-
     /** @var bool Is this DocBlock (the start of) a template? */
     private bool $isTemplateStart;
-
     /** @var bool Does this DocBlock signify the end of a DocBlock template? */
     private bool $isTemplateEnd;
-
     /**
      * @param DocBlock\Tag[] $tags
      * @param Types\Context  $context  The context in which the DocBlock occurs.
      * @param Location       $location The location within the file that this DocBlock occurs in.
      */
-    public function __construct(
-        string $summary = '',
-        ?DocBlock\Description $description = null,
-        array $tags = [],
-        ?Types\Context $context = null,
-        ?Location $location = null,
-        bool $isTemplateStart = false,
-        bool $isTemplateEnd = false
-    ) {
+    public function __construct(string $summary = '', ?DocBlock\Description $description = null, array $tags = [], ?Types\Context $context = null, ?Location $location = null, bool $isTemplateStart = \false, bool $isTemplateEnd = \false)
+    {
         Assert::allIsInstanceOf($tags, Tag::class);
-
-        $this->summary     = $summary;
+        $this->summary = $summary;
         $this->description = $description ?: new DocBlock\Description('');
         foreach ($tags as $tag) {
             $this->addTag($tag);
         }
-
-        $this->context  = $context;
+        $this->context = $context;
         $this->location = $location;
-
-        $this->isTemplateEnd   = $isTemplateEnd;
+        $this->isTemplateEnd = $isTemplateEnd;
         $this->isTemplateStart = $isTemplateStart;
     }
-
     public function getSummary(): string
     {
         return $this->summary;
     }
-
     public function getDescription(): DocBlock\Description
     {
         return $this->description;
     }
-
     /**
      * Returns the current context.
      */
@@ -86,7 +63,6 @@ final class DocBlock
     {
         return $this->context;
     }
-
     /**
      * Returns the current location.
      */
@@ -94,7 +70,6 @@ final class DocBlock
     {
         return $this->location;
     }
-
     /**
      * Returns whether this DocBlock is the start of a Template section.
      *
@@ -118,7 +93,6 @@ final class DocBlock
     {
         return $this->isTemplateStart;
     }
-
     /**
      * Returns whether this DocBlock is the end of a Template section.
      *
@@ -128,7 +102,6 @@ final class DocBlock
     {
         return $this->isTemplateEnd;
     }
-
     /**
      * Returns the tags for this DocBlock.
      *
@@ -138,7 +111,6 @@ final class DocBlock
     {
         return $this->tags;
     }
-
     /**
      * Returns an array of tags matching the given name. If no tags are found
      * an empty array is returned.
@@ -150,18 +122,14 @@ final class DocBlock
     public function getTagsByName(string $name): array
     {
         $result = [];
-
         foreach ($this->getTags() as $tag) {
             if ($tag->getName() !== $name) {
                 continue;
             }
-
             $result[] = $tag;
         }
-
         return $result;
     }
-
     /**
      * Returns an array of tags with type matching the given name. If no tags are found
      * an empty array is returned.
@@ -173,18 +141,14 @@ final class DocBlock
     public function getTagsWithTypeByName(string $name): array
     {
         $result = [];
-
         foreach ($this->getTagsByName($name) as $tag) {
             if (!$tag instanceof TagWithType) {
                 continue;
             }
-
             $result[] = $tag;
         }
-
         return $result;
     }
-
     /**
      * Checks if a tag of a certain type is present in this DocBlock.
      *
@@ -194,13 +158,11 @@ final class DocBlock
     {
         foreach ($this->getTags() as $tag) {
             if ($tag->getName() === $name) {
-                return true;
+                return \true;
             }
         }
-
-        return false;
+        return \false;
     }
-
     /**
      * Remove a tag from this DocBlock.
      *
@@ -215,7 +177,6 @@ final class DocBlock
             }
         }
     }
-
     /**
      * Adds a tag to this DocBlock.
      *

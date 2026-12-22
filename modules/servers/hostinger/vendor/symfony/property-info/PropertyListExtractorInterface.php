@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\PropertyInfo;
+namespace HostingerWhmcsVendor\Symfony\Component\PropertyInfo;
 
 /**
  * Extracts the list of properties available for the given class.

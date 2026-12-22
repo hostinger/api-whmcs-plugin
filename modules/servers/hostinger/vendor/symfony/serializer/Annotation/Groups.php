@@ -8,17 +8,15 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Annotation;
 
-namespace Symfony\Component\Serializer\Annotation;
-
-class_exists(\Symfony\Component\Serializer\Attribute\Groups::class);
-
-if (false) {
+class_exists(\HostingerWhmcsVendor\Symfony\Component\Serializer\Attribute\Groups::class);
+if (\false) {
     /**
      * @deprecated since Symfony 7.4, use {@see \Symfony\Component\Serializer\Attribute\Groups} instead
      */
     #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::TARGET_PROPERTY | \Attribute::TARGET_CLASS)]
-    class Groups extends \Symfony\Component\Serializer\Attribute\Groups
+    class Groups extends \HostingerWhmcsVendor\Symfony\Component\Serializer\Attribute\Groups
     {
     }
 }

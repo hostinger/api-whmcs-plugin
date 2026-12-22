@@ -1,10 +1,9 @@
 <?php
 
-namespace GuzzleHttp;
+namespace HostingerWhmcsVendor\GuzzleHttp;
 
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
-
+use HostingerWhmcsVendor\Psr\Http\Message\RequestInterface;
+use HostingerWhmcsVendor\Psr\Http\Message\ResponseInterface;
 interface MessageFormatterInterface
 {
     /**

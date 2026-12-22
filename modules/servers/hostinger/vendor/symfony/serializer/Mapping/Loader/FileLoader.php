@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Mapping\Loader;
 
-namespace Symfony\Component\Serializer\Mapping\Loader;
-
-use Symfony\Component\Serializer\Exception\MappingException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\MappingException;
 /**
  * Base class for all file based loaders.
  *
@@ -25,13 +23,11 @@ abstract class FileLoader implements LoaderInterface
      *
      * @throws MappingException if the mapping file does not exist or is not readable
      */
-    public function __construct(
-        protected string $file,
-    ) {
+    public function __construct(protected string $file)
+    {
         if (!is_file($file)) {
             throw new MappingException(\sprintf('The mapping file "%s" does not exist.', $file));
         }
-
         if (!is_readable($file)) {
             throw new MappingException(\sprintf('The mapping file "%s" is not readable.', $file));
         }

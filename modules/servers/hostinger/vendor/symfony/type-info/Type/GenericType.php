@@ -8,13 +8,11 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 
-namespace Symfony\Component\TypeInfo\Type;
-
-use Symfony\Component\TypeInfo\Exception\InvalidArgumentException;
-use Symfony\Component\TypeInfo\Type;
-use Symfony\Component\TypeInfo\TypeIdentifier;
-
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\TypeIdentifier;
 /**
  * Represents a generic type, which is a type that holds variable parts.
  *
@@ -31,26 +29,20 @@ final class GenericType extends Type implements WrappingTypeInterface
      * @var list<Type>
      */
     private readonly array $variableTypes;
-
     /**
      * @param T $type
      */
-    public function __construct(
-        private readonly BuiltinType|ObjectType $type,
-        Type ...$variableTypes,
-    ) {
+    public function __construct(private readonly BuiltinType|ObjectType $type, Type ...$variableTypes)
+    {
         if ($type instanceof BuiltinType && TypeIdentifier::ARRAY !== $type->getTypeIdentifier() && TypeIdentifier::ITERABLE !== $type->getTypeIdentifier()) {
             throw new InvalidArgumentException(\sprintf('Cannot create "%s" with "%s" type.', self::class, $type));
         }
-
         $this->variableTypes = $variableTypes;
     }
-
     public function getWrappedType(): Type
     {
         return $this->type;
     }
-
     /**
      * @return list<Type>
      */
@@ -58,23 +50,19 @@ final class GenericType extends Type implements WrappingTypeInterface
     {
         return $this->variableTypes;
     }
-
     public function wrappedTypeIsSatisfiedBy(callable $specification): bool
     {
         return $this->getWrappedType()->isSatisfiedBy($specification);
     }
-
     public function __toString(): string
     {
         $typeString = (string) $this->type;
-
         $variableTypesString = '';
         $glue = '';
         foreach ($this->variableTypes as $t) {
-            $variableTypesString .= $glue.$t;
+            $variableTypesString .= $glue . $t;
             $glue = ', ';
         }
-
-        return $typeString.'<'.$variableTypesString.'>';
+        return $typeString . '<' . $variableTypesString . '>';
     }
 }

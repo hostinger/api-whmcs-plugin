@@ -8,13 +8,11 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Normalizer;
 
-namespace Symfony\Component\Serializer\Context\Normalizer;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Normalizer\ProblemNormalizer;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer\ProblemNormalizer;
 /**
  * A helper providing autocompletion for available ProblemNormalizer options.
  *
@@ -23,7 +21,6 @@ use Symfony\Component\Serializer\Normalizer\ProblemNormalizer;
 final class ProblemNormalizerContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configure the title field of normalized data.
      */
@@ -31,7 +28,6 @@ final class ProblemNormalizerContextBuilder implements ContextBuilderInterface
     {
         return $this->with(ProblemNormalizer::TITLE, $title);
     }
-
     /**
      * Configure the type field of normalized data.
      */
@@ -39,7 +35,6 @@ final class ProblemNormalizerContextBuilder implements ContextBuilderInterface
     {
         return $this->with(ProblemNormalizer::TYPE, $type);
     }
-
     /**
      * Configure the status field of normalized data.
      */

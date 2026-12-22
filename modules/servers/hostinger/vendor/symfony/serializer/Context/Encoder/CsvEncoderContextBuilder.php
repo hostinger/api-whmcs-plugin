@@ -8,14 +8,12 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Encoder;
 
-namespace Symfony\Component\Serializer\Context\Encoder;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Encoder\CsvEncoder;
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Encoder\CsvEncoder;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
 /**
  * A helper providing autocompletion for available CsvEncoder options.
  *
@@ -24,7 +22,6 @@ use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 final class CsvEncoderContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures the column delimiter character.
      *
@@ -37,10 +34,8 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
         if (null !== $delimiter && 1 !== \strlen($delimiter)) {
             throw new InvalidArgumentException(\sprintf('The "%s" delimiter must be a single character.', $delimiter));
         }
-
         return $this->with(CsvEncoder::DELIMITER_KEY, $delimiter);
     }
-
     /**
      * Configures the field enclosure character.
      *
@@ -53,10 +48,8 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
         if (null !== $enclosure && 1 !== \strlen($enclosure)) {
             throw new InvalidArgumentException(\sprintf('The "%s" enclosure must be a single character.', $enclosure));
         }
-
         return $this->with(CsvEncoder::ENCLOSURE_KEY, $enclosure);
     }
-
     /**
      * Configures the escape character.
      *
@@ -69,14 +62,11 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
     public function withEscapeChar(?string $escapeChar): static
     {
         trigger_deprecation('symfony/serializer', '7.2', 'The "%s" method is deprecated. It will be removed in 8.0.', __METHOD__);
-
         if (null !== $escapeChar && \strlen($escapeChar) > 1) {
             throw new InvalidArgumentException(\sprintf('The "%s" escape character must be empty or a single character.', $escapeChar));
         }
-
         return $this->with(CsvEncoder::ESCAPE_CHAR_KEY, $escapeChar);
     }
-
     /**
      * Configures the key separator when (un)flattening arrays.
      */
@@ -84,7 +74,6 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(CsvEncoder::KEY_SEPARATOR_KEY, $keySeparator);
     }
-
     /**
      * Configures the headers.
      *
@@ -94,7 +83,6 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(CsvEncoder::HEADERS_KEY, $headers);
     }
-
     /**
      * Configures whether formulas should be escaped.
      */
@@ -102,7 +90,6 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(CsvEncoder::ESCAPE_FORMULAS_KEY, $escapedFormulas);
     }
-
     /**
      * Configures whether the decoded result should be considered as a collection
      * or as a single element.
@@ -111,7 +98,6 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(CsvEncoder::AS_COLLECTION_KEY, $asCollection);
     }
-
     /**
      * Configures whether the input (or output) is containing (or will contain) headers.
      */
@@ -119,7 +105,6 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(CsvEncoder::NO_HEADERS_KEY, $noHeaders);
     }
-
     /**
      * Configures the end of line characters.
      */
@@ -127,7 +112,6 @@ final class CsvEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(CsvEncoder::END_OF_LINE, $endOfLine);
     }
-
     /**
      * Configures whether to add the UTF-8 Byte Order Mark (BOM)
      * at the beginning of the encoded result or not.

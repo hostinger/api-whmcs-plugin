@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,46 +9,35 @@ declare(strict_types=1);
  *
  * @link http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags;
-
-use phpDocumentor\Reflection\DocBlock\Description;
-use phpDocumentor\Reflection\DocBlock\DescriptionFactory;
-use phpDocumentor\Reflection\Types\Context as TypeContext;
-use phpDocumentor\Reflection\Utils;
-use Webmozart\Assert\Assert;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Description;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\DescriptionFactory;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Context as TypeContext;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Utils;
+use HostingerWhmcsVendor\Webmozart\Assert\Assert;
 /**
  * Reflection class for a {@}link tag in a Docblock.
  */
 final class Link extends BaseTag
 {
     protected string $name = 'link';
-
     private string $link;
-
     /**
      * Initializes a link to a URL.
      */
     public function __construct(string $link, ?Description $description = null)
     {
-        $this->link        = $link;
+        $this->link = $link;
         $this->description = $description;
     }
-
-    public static function create(
-        string $body,
-        ?DescriptionFactory $descriptionFactory = null,
-        ?TypeContext $context = null
-    ): self {
+    public static function create(string $body, ?DescriptionFactory $descriptionFactory = null, ?TypeContext $context = null): self
+    {
         Assert::notNull($descriptionFactory);
-
         $parts = Utils::pregSplit('/\s+/Su', $body, 2);
         $description = isset($parts[1]) ? $descriptionFactory->create($parts[1], $context) : null;
-
         return new static($parts[0], $description);
     }
-
     /**
      * Gets the link
      */
@@ -57,7 +45,6 @@ final class Link extends BaseTag
     {
         return $this->link;
     }
-
     /**
      * Returns a string representation for this tag.
      */
@@ -68,9 +55,7 @@ final class Link extends BaseTag
         } else {
             $description = '';
         }
-
         $link = $this->link;
-
         return $link . ($description !== '' ? ($link !== '' ? ' ' : '') . $description : '');
     }
 }

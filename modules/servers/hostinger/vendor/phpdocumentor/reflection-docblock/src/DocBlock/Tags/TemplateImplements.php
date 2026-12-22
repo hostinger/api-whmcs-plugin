@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,12 +9,10 @@ declare(strict_types=1);
  *
  * @link http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags;
-
-use phpDocumentor\Reflection\DocBlock\Description;
-use phpDocumentor\Reflection\Type;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Description;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
 /**
  * Reflection class for a {@}template-implements tag in a Docblock.
  */

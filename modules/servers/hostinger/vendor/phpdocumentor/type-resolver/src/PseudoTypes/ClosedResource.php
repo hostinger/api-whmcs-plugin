@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,13 +9,11 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
-namespace phpDocumentor\Reflection\PseudoTypes;
-
-use phpDocumentor\Reflection\PseudoType;
-use phpDocumentor\Reflection\Type;
-use phpDocumentor\Reflection\Types\Resource_;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoType;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Resource_;
 /**
  * Value Object representing the type 'closed-resource'.
  *
@@ -28,7 +25,6 @@ final class ClosedResource extends Resource_ implements PseudoType
     {
         return new Resource_();
     }
-
     public function __toString(): string
     {
         return 'closed-resource';

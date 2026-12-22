@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Attribute;
 
-namespace Symfony\Component\Serializer\Attribute;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
 /**
  * @author Samuel Roze <samuel.roze@gmail.com>
  */
@@ -26,43 +24,34 @@ class DiscriminatorMap
      *
      * @throws InvalidArgumentException
      */
-    public function __construct(
-        public readonly string $typeProperty,
-        public readonly array $mapping,
-        public readonly ?string $defaultType = null,
-    ) {
+    public function __construct(public readonly string $typeProperty, public readonly array $mapping, public readonly ?string $defaultType = null)
+    {
         if (!$typeProperty) {
             throw new InvalidArgumentException(\sprintf('Parameter "typeProperty" given to "%s" cannot be empty.', static::class));
         }
-
         if (!$mapping) {
             throw new InvalidArgumentException(\sprintf('Parameter "mapping" given to "%s" cannot be empty.', static::class));
         }
-
         if (null !== $this->defaultType && !\array_key_exists($this->defaultType, $this->mapping)) {
             throw new InvalidArgumentException(\sprintf('Default type "%s" given to "%s" must be present in "mapping" types.', $this->defaultType, static::class));
         }
     }
-
     #[\Deprecated('Use the "typeProperty" property instead', 'symfony/serializer:7.4')]
     public function getTypeProperty(): string
     {
         return $this->typeProperty;
     }
-
     #[\Deprecated('Use the "mapping" property instead', 'symfony/serializer:7.4')]
     public function getMapping(): array
     {
         return $this->mapping;
     }
-
     #[\Deprecated('Use the "defaultType" property instead', 'symfony/serializer:7.4')]
     public function getDefaultType(): ?string
     {
         return $this->defaultType;
     }
 }
-
-if (!class_exists(\Symfony\Component\Serializer\Annotation\DiscriminatorMap::class, false)) {
-    class_alias(DiscriminatorMap::class, \Symfony\Component\Serializer\Annotation\DiscriminatorMap::class);
+if (!class_exists(\HostingerWhmcsVendor\Symfony\Component\Serializer\Annotation\DiscriminatorMap::class, \false)) {
+    class_alias(DiscriminatorMap::class, \HostingerWhmcsVendor\Symfony\Component\Serializer\Annotation\DiscriminatorMap::class);
 }

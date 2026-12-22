@@ -83,13 +83,13 @@ We welcome contributions! Please:
 2. Create a feature branch
 3. Submit a pull request with clear description
 
-`modules/servers/hostinger/vendor/` is committed and shipped. After changing `composer.json`, update the lock with `composer update`, then rebuild it from scratch in that folder, never editing files in it:
+`modules/servers/hostinger/vendor/` is committed and shipped, with every third-party namespace prefixed `HostingerWhmcsVendor\` (the SDK keeps `Hostinger\`) so it never clashes with the libraries WHMCS bundles. Never edit files in it. After changing `modules/servers/hostinger/composer.json`, run `composer update` in that folder, then rebuild `vendor/` from the repository root:
 
 ```sh
-rm -rf vendor && GIT_DIR=/nonexistent COMPOSER_ROOT_VERSION=dev-main composer install --no-dev --prefer-dist --optimize-autoloader
+build/build-vendor.sh
 ```
 
-`GIT_DIR` and `COMPOSER_ROOT_VERSION` keep the current commit out of `vendor/composer/installed.php`, so CI can check the committed `vendor/` matches `composer.lock`.
+It installs `composer.lock`, prefixes it with [php-scoper](https://github.com/humbug/php-scoper) (config in `build/scoper.inc.php`) and regenerates the autoloader. CI checks the committed `vendor/` matches a fresh build.
 
 ## 📄 License
 

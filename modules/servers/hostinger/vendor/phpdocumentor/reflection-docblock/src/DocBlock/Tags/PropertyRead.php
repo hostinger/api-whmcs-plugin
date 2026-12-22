@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,30 +9,25 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags;
-
-use phpDocumentor\Reflection\DocBlock\Description;
-use phpDocumentor\Reflection\Type;
-use Webmozart\Assert\Assert;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Description;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\Webmozart\Assert\Assert;
 /**
  * Reflection class for a {@}property-read tag in a Docblock.
  */
 final class PropertyRead extends TagWithType
 {
     protected ?string $variableName = null;
-
     public function __construct(?string $variableName, ?Type $type = null, ?Description $description = null)
     {
         Assert::string($variableName);
-
-        $this->name         = 'property-read';
+        $this->name = 'property-read';
         $this->variableName = $variableName;
-        $this->type         = $type;
-        $this->description  = $description;
+        $this->type = $type;
+        $this->description = $description;
     }
-
     /**
      * Returns the variable's name.
      */
@@ -41,7 +35,6 @@ final class PropertyRead extends TagWithType
     {
         return $this->variableName;
     }
-
     /**
      * Returns a string representation for this tag.
      */
@@ -52,17 +45,12 @@ final class PropertyRead extends TagWithType
         } else {
             $description = '';
         }
-
         if ($this->variableName !== null && $this->variableName !== '') {
             $variableName = '$' . $this->variableName;
         } else {
             $variableName = '';
         }
-
         $type = (string) $this->type;
-
-        return $type
-            . ($variableName !== '' ? ($type !== '' ? ' ' : '') . $variableName : '')
-            . ($description !== '' ? ($type !== '' || $variableName !== '' ? ' ' : '') . $description : '');
+        return $type . ($variableName !== '' ? ($type !== '' ? ' ' : '') . $variableName : '') . ($description !== '' ? ($type !== '' || $variableName !== '' ? ' ' : '') . $description : '');
     }
 }

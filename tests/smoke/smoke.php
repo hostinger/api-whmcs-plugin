@@ -14,11 +14,11 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Middleware;
-use GuzzleHttp\Psr7\Response;
+use HostingerWhmcsVendor\GuzzleHttp\Client;
+use HostingerWhmcsVendor\GuzzleHttp\Handler\MockHandler;
+use HostingerWhmcsVendor\GuzzleHttp\HandlerStack;
+use HostingerWhmcsVendor\GuzzleHttp\Middleware;
+use HostingerWhmcsVendor\GuzzleHttp\Psr7\Response;
 use WHMCS\Database\Capsule;
 use WHMCS\Service\Service;
 
@@ -43,7 +43,8 @@ $failures = [];
 $passed = 0;
 
 /**
- * Queues responses, runs $call, and checks each request's method and path.
+ * Queues responses, runs $call, and checks each request's method, path and
+ * query string.
  *
  * @param array<int, array{0: string, 1: string, 2: int, 3: mixed}> $exchanges [method, path, status, body]
  */
@@ -71,8 +72,10 @@ function check(string $name, array $exchanges, callable $call, callable $assert)
                 $problems[] = "expected {$method} {$path}, no request sent";
                 continue;
             }
-            if ($request->getMethod() !== $method || $request->getUri()->getPath() !== $path) {
-                $problems[] = "expected {$method} {$path}, sent {$request->getMethod()} {$request->getUri()->getPath()}";
+            $query = $request->getUri()->getQuery();
+            $sent = $request->getUri()->getPath() . ($query !== '' ? "?{$query}" : '');
+            if ($request->getMethod() !== $method || $sent !== $path) {
+                $problems[] = "expected {$method} {$path}, sent {$request->getMethod()} {$sent}";
             }
             if ($request->getHeaderLine('Authorization') !== 'Bearer test-api-token') {
                 $problems[] = "request {$i} sent without the API token";
@@ -216,7 +219,7 @@ check('TestConnection reports an API error', [['GET', '/api/vps/v1/virtual-machi
     fn () => hostinger_TestConnection(params()),
     fn ($r) => ($r['success'] === false && $r['error'] !== '') ?: json_encode($r));
 
-check('Plan dropdown', [['GET', '/api/billing/v1/catalog', 200, [[
+check('Plan dropdown', [['GET', '/api/billing/v1/catalog?category=VPS', 200, [[
     'id' => 'hostingercom-vps-kvm2', 'name' => 'KVM 2', 'category' => 'VPS', 'metadata' => null,
     'prices' => [['id' => 'hostingercom-vps-kvm2-usd-1m', 'name' => 'KVM 2 (1 month)', 'currency' => 'USD', 'price' => 999, 'first_period_price' => 699, 'period' => 1, 'period_unit' => 'month']],
 ]]]],
@@ -300,13 +303,9 @@ check('Usage: bandwidth since the 1st, latest disk', [], fn () => getHostingerUs
         point($monthStart - 7200, 100 * $mb),
         point($monthStart - 3600, 100 * $mb),
         point($monthStart, 3 * $mb),
-        point($monthStart + 3600, 5 * $mb),
-        point($monthStart + 7200, null),
-    ]),
-    points([
-        point($monthStart + 3600, null, 2048 * $mb),
-        point($monthStart + 3900, null, 3072 * $mb),
-        point($monthStart + 4200, null),
+        point($monthStart + 3600, 5 * $mb, 2048 * $mb),
+        point($monthStart + 7200, null, 3072 * $mb),
+        point($monthStart + 10800, null),
     ]),
 ), fn ($r) => ($r['bwusage'] ?? null) === 8.0 && ($r['diskusage'] ?? null) === 3072.0 ?: json_encode($r));
 
@@ -314,23 +313,50 @@ $firstHourly = $monthStart + 15 * 3600;
 check('Usage on the 31st: daily points fill the days before the hourly window', [], fn () => getHostingerUsageUpdate(
     $monthStart,
     points([point($firstHourly, 1 * $mb), point($monthStart + 86400, 10 * $mb)]),
-    [],
     points([point($monthStart - 86400, 500 * $mb), point($monthStart, 7 * $mb), point($monthStart + 86400, 10 * $mb)]),
 ), fn ($r) => ($r['bwusage'] ?? null) === 17.0 && !array_key_exists('diskusage', $r) ?: json_encode($r));
 
-check('Usage with no points leaves stored values alone', [], fn () => getHostingerUsageUpdate($monthStart, [], [], []),
+check('Usage with no points leaves stored values alone', [], fn () => getHostingerUsageUpdate($monthStart, [], []),
     fn ($r) => array_keys($r) === ['lastupdate'] ?: json_encode($r));
+
+$the31st = new DateTimeImmutable('2026-12-31 15:30:00', $utc);
+$fetch = function (DateTimeImmutable $now) {
+    $failures = [];
+    $update = fetchHostingerUsageUpdate(
+        getHostingerApi(Hostinger\Api\VPSVirtualMachineApi::class, params()),
+        1001,
+        $now,
+        function (Throwable $e) use (&$failures) {
+            $failures[] = $e;
+        },
+    );
+
+    return [$update, count($failures)];
+};
+check('Usage fetch on the 22nd: one monthly call', [
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics?period=monthly', 200, metrics('monthly', [point($monthStart, 2 * $mb, 512 * $mb)])],
+], fn () => $fetch(new DateTimeImmutable('2026-12-22 06:00:00', $utc)),
+    fn ($r) => ($r[0]['bwusage'] ?? null) === 2.0 && ($r[0]['diskusage'] ?? null) === 512.0 && $r[1] === 0 ?: json_encode($r));
+check('Usage fetch on the 31st adds the daily points', [
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics?period=monthly', 200, metrics('monthly', [point($firstHourly, 1 * $mb, 512 * $mb), point($monthStart + 86400, 10 * $mb)])],
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics?period=6months', 200, metrics('6months', [point($monthStart, 7 * $mb)])],
+], fn () => $fetch($the31st),
+    fn ($r) => ($r[0]['bwusage'] ?? null) === 17.0 && ($r[0]['diskusage'] ?? null) === 512.0 && $r[1] === 0 ?: json_encode($r));
+check('Usage fetch on the 31st keeps stored bandwidth when daily points fail', [
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics?period=monthly', 200, metrics('monthly', [point($firstHourly, 1 * $mb, 512 * $mb), point($monthStart + 86400, 10 * $mb)])],
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics?period=6months', 429, $error],
+], fn () => $fetch($the31st),
+    fn ($r) => !array_key_exists('bwusage', $r[0]) && ($r[0]['diskusage'] ?? null) === 512.0 && $r[1] === 1 ?: json_encode($r));
 
 $realNow = new DateTimeImmutable('now', $utc);
 $realMonthStart = getHostingerMonthStart($realNow);
 $cronExchanges = [
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('monthly', [point($realMonthStart - 3600, 100 * $mb), point($realMonthStart, 4 * $mb)])],
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('daily', [point($realMonthStart, null, 1024 * $mb)])],
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics?period=monthly', 200, metrics('monthly', [point($realMonthStart - 3600, 100 * $mb), point($realMonthStart, 4 * $mb, 1024 * $mb)])],
 ];
 if (hostingerHourlyMetricsMissMonthStart($realNow)) {
-    $cronExchanges[] = ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('6months', [])];
+    $cronExchanges[] = ['GET', '/api/vps/v2/virtual-machines/1001/metrics?period=6months', 200, metrics('6months', [])];
 }
-$cronExchanges[] = ['GET', '/api/vps/v2/virtual-machines/1002/metrics', 500, $error];
+$cronExchanges[] = ['GET', '/api/vps/v2/virtual-machines/1002/metrics?period=monthly', 500, $error];
 Capsule::$tables['tblhosting'] = [
     (object) ['id' => 7, 'server' => 1, 'domainstatus' => 'Active', 'subscriptionid' => '1001', 'bwusage' => 5, 'diskusage' => 5],
     (object) ['id' => 8, 'server' => 1, 'domainstatus' => 'Active', 'subscriptionid' => '', 'bwusage' => 5, 'diskusage' => 5],

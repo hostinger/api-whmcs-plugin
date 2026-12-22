@@ -1,5 +1,5 @@
 {
-    "name": "hostinger/api-php-sdk",
+    "name": "hostinger\/api-php-sdk",
     "version": "10.2.0",
     "description": "Hostinger API PHP SDK",
     "keywords": [
@@ -10,12 +10,12 @@
         "rest",
         "api"
     ],
-    "homepage": "https://developers.hostinger.com",
+    "homepage": "https:\/\/developers.hostinger.com",
     "license": "MIT",
     "authors": [
         {
             "name": "Hostinger",
-            "homepage": "https://www.hostinger.com"
+            "homepage": "https:\/\/www.hostinger.com"
         }
     ],
     "require": {
@@ -23,23 +23,27 @@
         "ext-curl": "*",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "guzzlehttp/guzzle": "^7.4.5",
-        "guzzlehttp/psr7": "^2.0",
-        "symfony/serializer": "^7.4 || ^8.1",
-        "phpdocumentor/reflection-docblock": "*",
-        "phpstan/phpdoc-parser": "*",
-        "symfony/property-access": "^7.4 || ^8.1",
-        "symfony/property-info": "^7.4 || ^8.1"
+        "guzzlehttp\/guzzle": "^7.4.5",
+        "guzzlehttp\/psr7": "^2.0",
+        "symfony\/serializer": "^7.4 || ^8.1",
+        "phpdocumentor\/reflection-docblock": "*",
+        "phpstan\/phpdoc-parser": "*",
+        "symfony\/property-access": "^7.4 || ^8.1",
+        "symfony\/property-info": "^7.4 || ^8.1"
     },
     "require-dev": {
-        "friendsofphp/php-cs-fixer": "^3.5",
-        "phpunit/phpunit": "^12.0 || ^13.4",
-        "phpstan/phpstan": "^2.1"
+        "friendsofphp\/php-cs-fixer": "^3.5",
+        "phpunit\/phpunit": "^12.0 || ^13.4",
+        "phpstan\/phpstan": "^2.1"
     },
     "autoload": {
-        "psr-4": { "Hostinger\\" : "src/" }
+        "psr-4": {
+            "Hostinger\\": "src\/"
+        }
     },
     "autoload-dev": {
-        "psr-4": { "Hostinger\\Test\\" : "tests/" }
+        "psr-4": {
+            "Hostinger\\Test\\": "tests\/"
+        }
     }
 }

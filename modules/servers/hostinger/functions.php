@@ -4,8 +4,8 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\ClientInterface;
-use GuzzleHttp\Exception\GuzzleException;
+use HostingerWhmcsVendor\GuzzleHttp\ClientInterface;
+use HostingerWhmcsVendor\GuzzleHttp\Exception\GuzzleException;
 use Hostinger\Api\VPSVirtualMachineApi;
 use Hostinger\ApiException;
 use Hostinger\Configuration;
@@ -116,7 +116,7 @@ function getHostingerServerParameter(array $params, string $key): mixed
 }
 
 /**
- * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+ * @throws \HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\ExceptionInterface
  * @throws GuzzleException
  * @throws ApiException
  */
@@ -233,15 +233,15 @@ function hostingerHourlyMetricsMissMonthStart(DateTimeImmutable $now): bool
 /**
  * Builds the tblhosting usage columns, in MB, from v2 metric points: bandwidth
  * used since $monthStart (the API reports per-interval deltas) and the latest
- * disk usage. $daily fills the days before the first whole day of $hourly
- * when the hourly window misses the start of the month. A metric the API
- * didn't return leaves its stored usage untouched instead of zeroing it.
+ * disk usage, both from the hourly points. $daily fills the days before the
+ * first whole day of $hourly when the hourly window misses the start of the
+ * month. A metric the API didn't return leaves its stored usage untouched
+ * instead of zeroing it.
  *
  * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $hourly
- * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $recent
  * @param VPSV2MetricsUsageMetricsResourcePointsInner[]|null $daily
  */
-function getHostingerUsageUpdate(int $monthStart, array $hourly, array $recent, ?array $daily = null): array
+function getHostingerUsageUpdate(int $monthStart, array $hourly, ?array $daily = null): array
 {
     $bandwidth = sumHostingerBandwidth($hourly, $monthStart);
 
@@ -260,12 +260,41 @@ function getHostingerUsageUpdate(int $monthStart, array $hourly, array $recent, 
         $update['bwusage'] = $bandwidth / 1024 / 1024;
     }
 
-    $diskUsage = getLatestHostingerDiskUsage($recent);
+    $diskUsage = getLatestHostingerDiskUsage($hourly);
     if ($diskUsage !== null) {
         $update['diskusage'] = $diskUsage / 1024 / 1024;
     }
 
     return $update;
+}
+
+/**
+ * Fetches one virtual machine's metrics and builds its usage columns. When
+ * the daily points needed on the 31st can't be fetched, the failure goes to
+ * $onDailyFailure and bandwidth keeps its stored value rather than losing
+ * the hours before the hourly window; disk is still updated.
+ *
+ * @throws Throwable when the monthly metrics can't be fetched
+ */
+function fetchHostingerUsageUpdate(VPSVirtualMachineApi $apiClient, int $virtualMachineId, DateTimeImmutable $now, callable $onDailyFailure): array
+{
+    $monthStart = getHostingerMonthStart($now);
+    $hourly = $apiClient->getMetricsV2($virtualMachineId, 'monthly')->getPoints() ?? [];
+    if (!hostingerHourlyMetricsMissMonthStart($now)) {
+        return getHostingerUsageUpdate($monthStart, $hourly);
+    }
+
+    try {
+        $daily = $apiClient->getMetricsV2($virtualMachineId, '6months')->getPoints() ?? [];
+    } catch (Throwable $e) {
+        $onDailyFailure($e);
+        $update = getHostingerUsageUpdate($monthStart, $hourly);
+        unset($update['bwusage']);
+
+        return $update;
+    }
+
+    return getHostingerUsageUpdate($monthStart, $hourly, $daily);
 }
 
 function markHostingerServerDetailsObsolete(array $params): void

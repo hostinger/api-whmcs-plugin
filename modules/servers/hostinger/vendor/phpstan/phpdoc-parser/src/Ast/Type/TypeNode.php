@@ -1,10 +1,9 @@
-<?php declare(strict_types = 1);
+<?php
 
-namespace PHPStan\PhpDocParser\Ast\Type;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\PHPStan\PhpDocParser\Ast\Type;
 
-use PHPStan\PhpDocParser\Ast\Node;
-
+use HostingerWhmcsVendor\PHPStan\PhpDocParser\Ast\Node;
 interface TypeNode extends Node
 {
-
 }

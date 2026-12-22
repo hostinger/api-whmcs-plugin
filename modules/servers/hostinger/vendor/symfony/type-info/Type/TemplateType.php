@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 
-namespace Symfony\Component\TypeInfo\Type;
-
-use Symfony\Component\TypeInfo\Type;
-
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 /**
  * Represents a template placeholder, such as "T" in "Collection<T>".
  *
@@ -28,17 +26,13 @@ final class TemplateType extends Type implements WrappingTypeInterface
     /**
      * @param T $bound
      */
-    public function __construct(
-        private readonly string $name,
-        private readonly Type $bound,
-    ) {
+    public function __construct(private readonly string $name, private readonly Type $bound)
+    {
     }
-
     public function getName(): string
     {
         return $this->name;
     }
-
     /**
      * @return T
      */
@@ -46,22 +40,18 @@ final class TemplateType extends Type implements WrappingTypeInterface
     {
         return $this->bound;
     }
-
     public function getWrappedType(): Type
     {
         return $this->bound;
     }
-
     public function wrappedTypeIsSatisfiedBy(callable $specification): bool
     {
         return $this->getWrappedType()->isSatisfiedBy($specification);
     }
-
     public function accepts(mixed $value): bool
     {
         return $this->bound->accepts($value);
     }
-
     public function __toString(): string
     {
         return $this->name;

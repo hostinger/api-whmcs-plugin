@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,19 +9,16 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags;
-
-use phpDocumentor\Reflection\DocBlock\Tag;
-use Webmozart\Assert\Assert;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tag;
+use HostingerWhmcsVendor\Webmozart\Assert\Assert;
 use function array_key_exists;
 use function preg_match;
 use function rawurlencode;
 use function str_replace;
 use function strpos;
 use function trim;
-
 /**
  * Reflection class for a {@}example tag in a Docblock.
  */
@@ -30,105 +26,73 @@ final class Example implements Tag
 {
     /** @var string Path to a file to use as an example. May also be an absolute URI. */
     private string $filePath;
-
     /**
      * @var bool Whether the file path component represents an URI. This determines how the file portion
      *     appears at {@link getContent()}.
      */
     private bool $isURI;
-
     private int $startingLine;
-
     private int $lineCount;
-
     private ?string $content = null;
-
-    public function __construct(
-        string $filePath,
-        bool $isURI,
-        int $startingLine,
-        int $lineCount,
-        ?string $content
-    ) {
+    public function __construct(string $filePath, bool $isURI, int $startingLine, int $lineCount, ?string $content)
+    {
         Assert::stringNotEmpty($filePath);
         Assert::greaterThanEq($startingLine, 1);
         Assert::greaterThanEq($lineCount, 0);
-
-        $this->filePath     = $filePath;
+        $this->filePath = $filePath;
         $this->startingLine = $startingLine;
-        $this->lineCount    = $lineCount;
+        $this->lineCount = $lineCount;
         if ($content !== null) {
             $this->content = trim($content);
         }
-
         $this->isURI = $isURI;
     }
-
     public function getContent(): string
     {
         if ($this->content === null || $this->content === '') {
             $filePath = $this->filePath;
             if ($this->isURI) {
-                $filePath = $this->isUriRelative($this->filePath)
-                    ? str_replace('%2F', '/', rawurlencode($this->filePath))
-                    : $this->filePath;
+                $filePath = $this->isUriRelative($this->filePath) ? str_replace('%2F', '/', rawurlencode($this->filePath)) : $this->filePath;
             }
-
             return trim($filePath);
         }
-
         return $this->content;
     }
-
     public function getDescription(): ?string
     {
         return $this->content;
     }
-
     public static function create(string $body): ?Tag
     {
         // File component: File path in quotes or File URI / Source information
         if (!preg_match('/^\s*(?:(\"[^\"]+\")|(\S+))(?:\s+(.*))?$/sux', $body, $matches)) {
             return null;
         }
-
         $filePath = null;
-        $fileUri  = null;
+        $fileUri = null;
         if (array_key_exists(1, $matches) && $matches[1] !== '') {
             $filePath = $matches[1];
         } else {
             $fileUri = array_key_exists(2, $matches) ? $matches[2] : '';
         }
-
         $startingLine = 1;
-        $lineCount    = 0;
-        $description  = null;
-
+        $lineCount = 0;
+        $description = null;
         if (array_key_exists(3, $matches)) {
             $description = $matches[3];
-
             // Starting line / Number of lines / Description
             if (preg_match('/^([1-9]\d*)(?:\s+((?1))\s*)?(.*)$/sux', $matches[3], $contentMatches)) {
                 $startingLine = (int) $contentMatches[1];
                 if (isset($contentMatches[2])) {
                     $lineCount = (int) $contentMatches[2];
                 }
-
                 if (array_key_exists(3, $contentMatches)) {
                     $description = $contentMatches[3];
                 }
             }
         }
-
-        return new static(
-            $filePath ?? ($fileUri ?? ''),
-            $fileUri !== null,
-            $startingLine,
-            $lineCount,
-            $description
-        );
+        return new static($filePath ?? $fileUri ?? '', $fileUri !== null, $startingLine, $lineCount, $description);
     }
-
     /**
      * Returns the file path.
      *
@@ -139,7 +103,6 @@ final class Example implements Tag
     {
         return trim($this->filePath, '"');
     }
-
     /**
      * Returns a string representation for this tag.
      */
@@ -150,48 +113,32 @@ final class Example implements Tag
         $startingLine = !$isDefaultLine ? (string) $this->startingLine : '';
         $lineCount = !$isDefaultLine ? (string) $this->lineCount : '';
         $content = (string) $this->content;
-
-        return $filePath
-            . ($startingLine !== ''
-                ? ($filePath !== '' ? ' ' : '') . $startingLine
-                : '')
-            . ($lineCount !== ''
-                ? ($filePath !== '' || $startingLine !== '' ? ' ' : '') . $lineCount
-                : '')
-            . ($content !== ''
-                ? ($filePath !== '' || $startingLine !== '' || $lineCount !== '' ? ' ' : '') . $content
-                : '');
+        return $filePath . ($startingLine !== '' ? ($filePath !== '' ? ' ' : '') . $startingLine : '') . ($lineCount !== '' ? ($filePath !== '' || $startingLine !== '' ? ' ' : '') . $lineCount : '') . ($content !== '' ? ($filePath !== '' || $startingLine !== '' || $lineCount !== '' ? ' ' : '') . $content : '');
     }
-
     /**
      * Returns true if the provided URI is relative or contains a complete scheme (and thus is absolute).
      */
     private function isUriRelative(string $uri): bool
     {
-        return strpos($uri, ':') === false;
+        return strpos($uri, ':') === \false;
     }
-
     public function getStartingLine(): int
     {
         return $this->startingLine;
     }
-
     public function getLineCount(): int
     {
         return $this->lineCount;
     }
-
     public function getName(): string
     {
         return 'example';
     }
-
     public function render(?Formatter $formatter = null): string
     {
         if ($formatter === null) {
             $formatter = new Formatter\PassthroughFormatter();
         }
-
         return $formatter->format($this);
     }
 }

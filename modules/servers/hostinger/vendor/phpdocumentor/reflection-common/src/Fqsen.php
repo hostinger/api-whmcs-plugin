@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * phpDocumentor
  *
@@ -10,17 +9,14 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection;
 
 use InvalidArgumentException;
-
 use function end;
 use function explode;
 use function preg_match;
 use function sprintf;
 use function trim;
-
 /**
  * Value Object for Fqsen.
  *
@@ -32,10 +28,8 @@ final class Fqsen
 {
     /** @var string full quallified class name */
     private $fqsen;
-
     /** @var string name of the element without path. */
     private $name;
-
     /**
      * Initializes the object.
      *
@@ -44,22 +38,16 @@ final class Fqsen
     public function __construct(string $fqsen)
     {
         $matches = [];
-
         $result = preg_match(
             //phpcs:ignore Generic.Files.LineLength.TooLong
-            '/^\\\\([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff\\\\]*)?(?:[:]{2}\\$?([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*))?(?:\\(\\))?$/',
+            '/^\\\\([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff\\\\]*)?(?:[:]{2}\$?([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*))?(?:\(\))?$/',
             $fqsen,
             $matches
         );
-
         if ($result === 0) {
-            throw new InvalidArgumentException(
-                sprintf('"%s" is not a valid Fqsen.', $fqsen)
-            );
+            throw new InvalidArgumentException(sprintf('"%s" is not a valid Fqsen.', $fqsen));
         }
-
         $this->fqsen = $fqsen;
-
         if (isset($matches[2])) {
             $this->name = $matches[2];
         } elseif ($fqsen === '\\') {
@@ -70,7 +58,6 @@ final class Fqsen
             $this->name = trim($name, '()');
         }
     }
-
     /**
      * converts this class to string.
      */
@@ -78,7 +65,6 @@ final class Fqsen
     {
         return $this->fqsen;
     }
-
     /**
      * Returns the name of the element without path.
      */

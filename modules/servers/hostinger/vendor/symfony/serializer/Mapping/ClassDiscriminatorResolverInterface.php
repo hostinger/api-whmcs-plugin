@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\Serializer\Mapping;
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Mapping;
 
 /**
  * Knows how to get the class discriminator mapping for classes and objects.
@@ -19,8 +18,6 @@ namespace Symfony\Component\Serializer\Mapping;
 interface ClassDiscriminatorResolverInterface
 {
     public function getMappingForClass(string $class): ?ClassDiscriminatorMapping;
-
     public function getMappingForMappedObject(object|string $object): ?ClassDiscriminatorMapping;
-
     public function getTypeForMappedObject(object|string $object): ?string;
 }

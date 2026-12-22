@@ -8,24 +8,21 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer;
 
-namespace Symfony\Component\Serializer\Normalizer;
-
-use Symfony\Component\Serializer\Exception\BadMethodCallException;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Exception\ExtraAttributesException;
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Exception\LogicException;
-use Symfony\Component\Serializer\Exception\RuntimeException;
-use Symfony\Component\Serializer\Exception\UnexpectedValueException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\BadMethodCallException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\ExceptionInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\ExtraAttributesException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\LogicException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\RuntimeException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\UnexpectedValueException;
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
  */
 interface DenormalizerInterface
 {
     public const COLLECT_DENORMALIZATION_ERRORS = 'collect_denormalization_errors';
-
     /**
      * Denormalizes data back into an object of the given class.
      *
@@ -47,7 +44,6 @@ interface DenormalizerInterface
      * @throws ExceptionInterface       Occurs for all the other cases of errors
      */
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed;
-
     /**
      * Checks whether the given class is supported for denormalization by this normalizer.
      *
@@ -57,7 +53,6 @@ interface DenormalizerInterface
      * @param array<string, mixed> $context Options available to the denormalizer
      */
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool;
-
     /**
      * Returns the types potentially supported by this denormalizer.
      *

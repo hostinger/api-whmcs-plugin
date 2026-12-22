@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of phpDocumentor.
  *
@@ -8,9 +9,7 @@
  *  @link      http://phpdoc.org
  *
  */
-
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -19,13 +18,11 @@ declare(strict_types=1);
  *
  * @link http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection\DocBlock\Tags\Factory;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Factory;
 
 use InvalidArgumentException;
-use phpDocumentor\Reflection\DocBlock\Tag;
-use phpDocumentor\Reflection\Types\Context as TypeContext;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tag;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Context as TypeContext;
 interface Factory
 {
     /**

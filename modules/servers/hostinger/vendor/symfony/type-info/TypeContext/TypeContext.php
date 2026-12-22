@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo\TypeContext;
 
-namespace Symfony\Component\TypeInfo\TypeContext;
-
-use Symfony\Component\TypeInfo\Exception\LogicException;
-use Symfony\Component\TypeInfo\Type;
-
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Exception\LogicException;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 /**
  * Type resolving context.
  *
@@ -29,22 +27,14 @@ final class TypeContext
      * @var array<string, bool>
      */
     private static array $classExistCache = [];
-
     /**
      * @param array<string, string> $uses
      * @param array<string, Type>   $templates
      * @param array<string, Type>   $typeAliases
      */
-    public function __construct(
-        public readonly string $calledClassName,
-        public readonly string $declaringClassName,
-        public readonly ?string $namespace = null,
-        public readonly array $uses = [],
-        public readonly array $templates = [],
-        public readonly array $typeAliases = [],
-    ) {
+    public function __construct(public readonly string $calledClassName, public readonly string $declaringClassName, public readonly ?string $namespace = null, public readonly array $uses = [], public readonly array $templates = [], public readonly array $typeAliases = [])
+    {
     }
-
     /**
      * Normalize class name according to current namespace and uses.
      */
@@ -53,7 +43,6 @@ final class TypeContext
         if (str_starts_with($name, '\\')) {
             return ltrim($name, '\\');
         }
-
         $nameParts = explode('\\', $name);
         $firstNamePart = $nameParts[0];
         if (isset($this->uses[$firstNamePart])) {
@@ -61,17 +50,13 @@ final class TypeContext
                 return $this->uses[$firstNamePart];
             }
             array_shift($nameParts);
-
-            return \sprintf('%s\\%s', $this->uses[$firstNamePart], implode('\\', $nameParts));
+            return \sprintf('%s\%s', $this->uses[$firstNamePart], implode('\\', $nameParts));
         }
-
         if ($this->namespace) {
-            return \sprintf('%s\\%s', $this->namespace, $name);
+            return \sprintf('%s\%s', $this->namespace, $name);
         }
-
         return $name;
     }
-
     /**
      * @return class-string
      */
@@ -79,7 +64,6 @@ final class TypeContext
     {
         return $this->declaringClassName;
     }
-
     /**
      * @return class-string
      */
@@ -87,32 +71,27 @@ final class TypeContext
     {
         return $this->calledClassName;
     }
-
     /**
      * @return class-string
      */
     public function getParentClass(): string
     {
         $declaringClassName = $this->getDeclaringClass();
-
-        if (false === $parentClass = get_parent_class($declaringClassName)) {
+        if (\false === $parentClass = get_parent_class($declaringClassName)) {
             throw new LogicException(\sprintf('"%s" do not extend any class.', $declaringClassName));
         }
-
         if (!isset(self::$classExistCache[$parentClass])) {
-            self::$classExistCache[$parentClass] = false;
-
+            self::$classExistCache[$parentClass] = \false;
             if (class_exists($parentClass)) {
-                self::$classExistCache[$parentClass] = true;
+                self::$classExistCache[$parentClass] = \true;
             } else {
                 try {
                     new \ReflectionClass($parentClass);
-                    self::$classExistCache[$parentClass] = true;
+                    self::$classExistCache[$parentClass] = \true;
                 } catch (\Throwable) {
                 }
             }
         }
-
-        return self::$classExistCache[$parentClass] ? $parentClass : $this->normalize(str_replace($this->namespace.'\\', '', $parentClass));
+        return self::$classExistCache[$parentClass] ? $parentClass : $this->normalize(str_replace($this->namespace . '\\', '', $parentClass));
     }
 }

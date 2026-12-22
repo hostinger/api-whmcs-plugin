@@ -1,3 +1,4 @@
 .idea/
 docker/
 tests/load-order/*/vendor/
+build/php-scoper-*.phar

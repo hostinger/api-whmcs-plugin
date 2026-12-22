@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,8 +9,7 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection;
 
 /**
  * The location where an element occurs within a file.
@@ -22,10 +20,8 @@ final class Location
 {
     /** @var int */
     private $lineNumber = 0;
-
     /** @var int */
     private $columnNumber = 0;
-
     /**
      * Initializes the location for an element using its line number in the file and optionally the column number.
      */
@@ -34,7 +30,6 @@ final class Location
         $this->lineNumber = $lineNumber;
         $this->columnNumber = $columnNumber;
     }
-
     /**
      * Returns the line number that is covered by this location.
      */
@@ -42,7 +37,6 @@ final class Location
     {
         return $this->lineNumber;
     }
-
     /**
      * Returns the column number (character position on a line) for this location object.
      */

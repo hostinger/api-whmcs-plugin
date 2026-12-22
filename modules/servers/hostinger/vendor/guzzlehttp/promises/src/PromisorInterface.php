@@ -1,8 +1,7 @@
 <?php
 
-declare(strict_types=1);
-
-namespace GuzzleHttp\Promise;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\GuzzleHttp\Promise;
 
 /**
  * Interface used with classes that return a promise.

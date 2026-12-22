@@ -1,11 +1,9 @@
 <?php
 
-declare(strict_types=1);
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection;
 
-namespace phpDocumentor\Reflection;
-
-use phpDocumentor\Reflection\DocBlock\Tag;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tag;
 // phpcs:ignore SlevomatCodingStandard.Classes.SuperfluousInterfaceNaming.SuperfluousSuffix
 interface DocBlockFactoryInterface
 {
@@ -15,7 +13,6 @@ interface DocBlockFactoryInterface
      * @param array<string, class-string<Tag>> $additionalTags
      */
     public static function createInstance(array $additionalTags = []): self;
-
     /**
      * @param string|object $docblock
      */

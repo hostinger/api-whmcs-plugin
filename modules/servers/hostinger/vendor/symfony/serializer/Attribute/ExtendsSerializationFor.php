@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\Serializer\Attribute;
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Attribute;
 
 /**
  * Declares that serialization attributes listed on the current class should be added to the given class.
@@ -25,8 +24,7 @@ final class ExtendsSerializationFor
     /**
      * @param class-string $class
      */
-    public function __construct(
-        public string $class,
-    ) {
+    public function __construct(public string $class)
+    {
     }
 }

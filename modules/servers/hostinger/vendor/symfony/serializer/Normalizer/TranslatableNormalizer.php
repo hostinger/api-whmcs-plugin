@@ -8,29 +8,20 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer;
 
-namespace Symfony\Component\Serializer\Normalizer;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
-use Symfony\Contracts\Translation\TranslatableInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\NotNormalizableValueException;
+use HostingerWhmcsVendor\Symfony\Contracts\Translation\TranslatableInterface;
+use HostingerWhmcsVendor\Symfony\Contracts\Translation\TranslatorInterface;
 final class TranslatableNormalizer implements NormalizerInterface
 {
     public const NORMALIZATION_LOCALE_KEY = 'translatable_normalization_locale';
-
-    private array $defaultContext = [
-        self::NORMALIZATION_LOCALE_KEY => null,
-    ];
-
-    public function __construct(
-        private readonly TranslatorInterface $translator,
-        array $defaultContext = [],
-    ) {
+    private array $defaultContext = [self::NORMALIZATION_LOCALE_KEY => null];
+    public function __construct(private readonly TranslatorInterface $translator, array $defaultContext = [])
+    {
         $this->defaultContext = array_merge($this->defaultContext, $defaultContext);
     }
-
     /**
      * @throws InvalidArgumentException
      */
@@ -39,17 +30,14 @@ final class TranslatableNormalizer implements NormalizerInterface
         if (!$data instanceof TranslatableInterface) {
             throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The object must implement the "%s".', TranslatableInterface::class), $data, [TranslatableInterface::class]);
         }
-
         return $data->trans($this->translator, $context[self::NORMALIZATION_LOCALE_KEY] ?? $this->defaultContext[self::NORMALIZATION_LOCALE_KEY]);
     }
-
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return $data instanceof TranslatableInterface;
     }
-
     public function getSupportedTypes(?string $format): array
     {
-        return [TranslatableInterface::class => true];
+        return [TranslatableInterface::class => \true];
     }
 }

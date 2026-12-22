@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,12 +9,10 @@ declare(strict_types=1);
  *
  * @link http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection\DocBlock;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock;
 
 use InvalidArgumentException;
-use phpDocumentor\Reflection\DocBlock\Tags\Factory\Factory;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Factory\Factory;
 interface TagFactory extends Factory
 {
     /**
@@ -39,7 +36,6 @@ interface TagFactory extends Factory
      * @param mixed $value
      */
     public function addParameter(string $name, $value): void;
-
     /**
      * Registers a service with the Service Locator using the FQCN of the class or the alias, if provided.
      *
@@ -50,7 +46,6 @@ interface TagFactory extends Factory
      * interface is passed as alias then every time that interface is requested the provided service will be returned.
      */
     public function addService(object $service): void;
-
     /**
      * Registers a handler for tags.
      *

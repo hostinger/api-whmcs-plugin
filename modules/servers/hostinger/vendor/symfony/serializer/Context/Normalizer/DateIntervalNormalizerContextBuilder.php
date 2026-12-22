@@ -8,13 +8,11 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Normalizer;
 
-namespace Symfony\Component\Serializer\Context\Normalizer;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Normalizer\DateIntervalNormalizer;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer\DateIntervalNormalizer;
 /**
  * A helper providing autocompletion for available DateIntervalNormalizer options.
  *
@@ -23,7 +21,6 @@ use Symfony\Component\Serializer\Normalizer\DateIntervalNormalizer;
 final class DateIntervalNormalizerContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures the format of the interval.
      *

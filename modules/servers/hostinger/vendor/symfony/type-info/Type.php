@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo;
 
-namespace Symfony\Component\TypeInfo;
-
-use Symfony\Component\TypeInfo\Type\CompositeTypeInterface;
-use Symfony\Component\TypeInfo\Type\WrappingTypeInterface;
-
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type\CompositeTypeInterface;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type\WrappingTypeInterface;
 /**
  * @author Mathias Arlaud <mathias.arlaud@gmail.com>
  * @author Baptiste Leduc <baptiste.leduc@gmail.com>
@@ -21,7 +19,6 @@ use Symfony\Component\TypeInfo\Type\WrappingTypeInterface;
 abstract class Type implements \Stringable
 {
     use TypeFactoryTrait;
-
     /**
      * Tells if the type is satisfied by the $specification callable.
      *
@@ -30,39 +27,31 @@ abstract class Type implements \Stringable
     public function isSatisfiedBy(callable $specification): bool
     {
         if ($this instanceof WrappingTypeInterface && $this->wrappedTypeIsSatisfiedBy($specification)) {
-            return true;
+            return \true;
         }
-
         if ($this instanceof CompositeTypeInterface && $this->composedTypesAreSatisfiedBy($specification)) {
-            return true;
+            return \true;
         }
-
         return $specification($this);
     }
-
     /**
      * Tells if the type (or one of its wrapped/composed parts) is identified by one of the $identifiers.
      */
     public function isIdentifiedBy(TypeIdentifier|string ...$identifiers): bool
     {
-        $specification = static fn (Type $type): bool => $type->isIdentifiedBy(...$identifiers);
-
+        $specification = static fn(Type $type): bool => $type->isIdentifiedBy(...$identifiers);
         if ($this instanceof WrappingTypeInterface && $this->wrappedTypeIsSatisfiedBy($specification)) {
-            return true;
+            return \true;
         }
-
         if ($this instanceof CompositeTypeInterface && $this->composedTypesAreSatisfiedBy($specification)) {
-            return true;
+            return \true;
         }
-
-        return false;
+        return \false;
     }
-
     public function isNullable(): bool
     {
-        return false;
+        return \false;
     }
-
     /**
      * Tells if the type (or one of its wrapped/composed parts) accepts the given $value.
      */
@@ -72,35 +61,28 @@ abstract class Type implements \Stringable
             if ($type instanceof WrappingTypeInterface) {
                 return $type->wrappedTypeIsSatisfiedBy($specification);
             }
-
             if ($type instanceof CompositeTypeInterface) {
                 return $type->composedTypesAreSatisfiedBy($specification);
             }
-
             return $type->accepts($value);
         };
-
         return $this->isSatisfiedBy($specification);
     }
-
     /**
      * Traverses the type and its direct composed or wrapped parts.
      *
      * @return iterable<self>
      */
-    public function traverse(bool $traverseComposite = true, bool $traverseWrapped = true): iterable
+    public function traverse(bool $traverseComposite = \true, bool $traverseWrapped = \true): iterable
     {
         yield $this;
-
         if ($this instanceof CompositeTypeInterface && $traverseComposite) {
             foreach ($this->getTypes() as $type) {
                 yield $type;
             }
-
             // prevent yielding twice when having a type that is both composite and wrapped
             return;
         }
-
         if ($this instanceof WrappingTypeInterface && $traverseWrapped) {
             yield $this->getWrappedType();
         }

@@ -8,14 +8,12 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Encoder;
 
-namespace Symfony\Component\Serializer\Context\Encoder;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Encoder\JsonDecode;
-use Symfony\Component\Serializer\Encoder\JsonEncode;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Encoder\JsonDecode;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Encoder\JsonEncode;
 /**
  * A helper providing autocompletion for available JsonEncoder options.
  *
@@ -24,7 +22,6 @@ use Symfony\Component\Serializer\Encoder\JsonEncode;
 final class JsonEncoderContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures the json_encode flags bitmask.
      *
@@ -36,7 +33,6 @@ final class JsonEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(JsonEncode::OPTIONS, $options);
     }
-
     /**
      * Configures the json_decode flags bitmask.
      *
@@ -48,7 +44,6 @@ final class JsonEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(JsonDecode::OPTIONS, $options);
     }
-
     /**
      * Configures whether decoded objects will be given as
      * associative arrays or as nested stdClass.
@@ -57,7 +52,6 @@ final class JsonEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(JsonDecode::ASSOCIATIVE, $associative);
     }
-
     /**
      * Configures the maximum recursion depth.
      *

@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Mapping\Factory;
 
-namespace Symfony\Component\Serializer\Mapping\Factory;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
 /**
  * Returns a {@see ClassMetadataInterface}.
  *
@@ -37,7 +35,6 @@ interface ClassMetadataFactoryInterface
      * @throws InvalidArgumentException
      */
     public function getMetadataFor(string|object $value): ClassMetadataInterface;
-
     /**
      * Checks if class has metadata.
      */

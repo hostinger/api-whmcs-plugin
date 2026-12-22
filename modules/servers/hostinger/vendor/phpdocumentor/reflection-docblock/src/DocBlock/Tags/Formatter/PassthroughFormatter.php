@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,14 +9,11 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Formatter;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags\Formatter;
-
-use phpDocumentor\Reflection\DocBlock\Tag;
-use phpDocumentor\Reflection\DocBlock\Tags\Formatter;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tag;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Formatter;
 use function trim;
-
 class PassthroughFormatter implements Formatter
 {
     /**

@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of phpDocumentor.
  *
@@ -8,17 +9,14 @@
  *  @link      http://phpdoc.org
  *
  */
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
-declare(strict_types=1);
-
-namespace phpDocumentor\Reflection\PseudoTypes;
-
-use phpDocumentor\Reflection\PseudoType;
-use phpDocumentor\Reflection\Type;
-use phpDocumentor\Reflection\Types\Callable_;
-use phpDocumentor\Reflection\Types\Mixed_;
-use phpDocumentor\Reflection\Types\Nullable;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoType;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Callable_;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Mixed_;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Nullable;
 /**
  * Value Object representing the offset access type.
  *
@@ -30,38 +28,28 @@ final class OffsetAccess extends Mixed_ implements PseudoType
     private $type;
     /** @var Type */
     private $offset;
-
     public function __construct(Type $type, Type $offset)
     {
         $this->type = $type;
         $this->offset = $offset;
     }
-
     public function getType(): Type
     {
         return $this->type;
     }
-
     public function getOffset(): Type
     {
         return $this->offset;
     }
-
     public function underlyingType(): Type
     {
         return new Mixed_();
     }
-
     public function __toString(): string
     {
-        if (
-            $this->type instanceof Callable_
-            || $this->type instanceof ConstExpression
-            || $this->type instanceof Nullable
-        ) {
+        if ($this->type instanceof Callable_ || $this->type instanceof ConstExpression || $this->type instanceof Nullable) {
             return '(' . $this->type . ')[' . $this->offset . ']';
         }
-
         return $this->type . '[' . $this->offset . ']';
     }
 }

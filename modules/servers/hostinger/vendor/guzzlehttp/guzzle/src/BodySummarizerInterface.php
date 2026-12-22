@@ -1,9 +1,8 @@
 <?php
 
-namespace GuzzleHttp;
+namespace HostingerWhmcsVendor\GuzzleHttp;
 
-use Psr\Http\Message\MessageInterface;
-
+use HostingerWhmcsVendor\Psr\Http\Message\MessageInterface;
 interface BodySummarizerInterface
 {
     /**

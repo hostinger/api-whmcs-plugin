@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\PropertyAccess\Exception;
+namespace HostingerWhmcsVendor\Symfony\Component\PropertyAccess\Exception;
 
 /**
  * Thrown when a type of given value does not match an expected type.
@@ -18,15 +17,8 @@ namespace Symfony\Component\PropertyAccess\Exception;
  */
 class InvalidTypeException extends InvalidArgumentException
 {
-    public function __construct(
-        public readonly string $expectedType,
-        public readonly string $actualType,
-        public readonly string $propertyPath,
-        ?\Throwable $previous = null,
-    ) {
-        parent::__construct(
-            \sprintf('Expected argument of type "%s", "%s" given at property path "%s".', $expectedType, 'NULL' === $actualType ? 'null' : $actualType, $propertyPath),
-            previous: $previous,
-        );
+    public function __construct(public readonly string $expectedType, public readonly string $actualType, public readonly string $propertyPath, ?\Throwable $previous = null)
+    {
+        parent::__construct(\sprintf('Expected argument of type "%s", "%s" given at property path "%s".', $expectedType, 'NULL' === $actualType ? 'null' : $actualType, $propertyPath), previous: $previous);
     }
 }

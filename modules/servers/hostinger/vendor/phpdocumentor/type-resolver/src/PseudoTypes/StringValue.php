@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of phpDocumentor.
  *
@@ -8,38 +9,30 @@
  *  @link      http://phpdoc.org
  *
  */
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
-declare(strict_types=1);
-
-namespace phpDocumentor\Reflection\PseudoTypes;
-
-use phpDocumentor\Reflection\PseudoType;
-use phpDocumentor\Reflection\Type;
-use phpDocumentor\Reflection\Types\String_;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoType;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\String_;
 use function sprintf;
-
 /** @psalm-immutable */
 class StringValue extends String_ implements PseudoType
 {
     /** @var string */
     private $value;
-
     public function __construct(string $value)
     {
         $this->value = $value;
     }
-
     public function getValue(): string
     {
         return $this->value;
     }
-
     public function underlyingType(): Type
     {
         return new String_();
     }
-
     public function __toString(): string
     {
         return sprintf('"%s"', $this->value);

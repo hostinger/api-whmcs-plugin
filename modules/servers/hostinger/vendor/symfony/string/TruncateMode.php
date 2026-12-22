@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\String;
+namespace HostingerWhmcsVendor\Symfony\Component\String;
 
 enum TruncateMode
 {
@@ -21,7 +20,6 @@ enum TruncateMode
      * Output: Lorem ipsum do
      */
     case Char;
-
     /**
      * Returns the string up to the last complete word containing the specified length.
      *
@@ -30,7 +28,6 @@ enum TruncateMode
      * Output: Lorem ipsum
      */
     case WordBefore;
-
     /**
      * Returns the string up to the complete word after or at the given length.
      *

@@ -8,13 +8,11 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo\TypeResolver;
 
-namespace Symfony\Component\TypeInfo\TypeResolver;
-
-use Symfony\Component\TypeInfo\Exception\UnsupportedException;
-use Symfony\Component\TypeInfo\Type;
-use Symfony\Component\TypeInfo\TypeContext\TypeContext;
-
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Exception\UnsupportedException;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\TypeContext\TypeContext;
 /**
  * Resolves type for a given subject.
  *

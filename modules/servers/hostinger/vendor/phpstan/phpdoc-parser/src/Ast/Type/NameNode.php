@@ -1,6 +1,7 @@
-<?php declare(strict_types = 1);
+<?php
 
-namespace PHPStan\PhpDocParser\Ast\Type;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\PHPStan\PhpDocParser\Ast\Type;
 
 /**
  * A class-like name, as opposed to a keyword like `int`, `mixed` or
@@ -12,26 +13,19 @@ namespace PHPStan\PhpDocParser\Ast\Type;
  */
 interface NameNode extends TypeNode
 {
-
-	/**
-	 * The name without a leading backslash, e.g. Foo\Bar.
-	 */
-	public function toString(): string;
-
-	/**
-	 * The name as written in PHPDoc, e.g. \Foo\Bar or Bar.
-	 */
-	public function toCodeString(): string;
-
-	/**
-	 * @return non-empty-list<string>
-	 */
-	public function getParts(): array;
-
-	public function getFirst(): string;
-
-	public function getLast(): string;
-
-	public function isFullyQualified(): bool;
-
+    /**
+     * The name without a leading backslash, e.g. Foo\Bar.
+     */
+    public function toString(): string;
+    /**
+     * The name as written in PHPDoc, e.g. \Foo\Bar or Bar.
+     */
+    public function toCodeString(): string;
+    /**
+     * @return non-empty-list<string>
+     */
+    public function getParts(): array;
+    public function getFirst(): string;
+    public function getLast(): string;
+    public function isFullyQualified(): bool;
 }

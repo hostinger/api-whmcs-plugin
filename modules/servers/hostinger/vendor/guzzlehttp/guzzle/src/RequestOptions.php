@@ -1,6 +1,6 @@
 <?php
 
-namespace GuzzleHttp;
+namespace HostingerWhmcsVendor\GuzzleHttp;
 
 /**
  * This class contains a list of built-in Guzzle request options.
@@ -36,7 +36,6 @@ final class RequestOptions
      *   history in response headers.
      */
     public const ALLOW_REDIRECTS = 'allow_redirects';
-
     /**
      * auth: (array{0: string, 1: string, 2?: string|null}|string|false|null)
      * Pass an array of HTTP authentication parameters to use with the request.
@@ -46,14 +45,12 @@ final class RequestOptions
      * String values are passed through for custom handlers.
      */
     public const AUTH = 'auth';
-
     /**
      * body: (resource|string|null|int|float|bool|\Psr\Http\Message\StreamInterface|(callable&object)|\Iterator|\Stringable)
      * Body to send in the request. Callable arrays are arrays, and arrays are
      * not valid body values in Guzzle.
      */
     public const BODY = 'body';
-
     /**
      * cert: (string|array{0: string, 1?: string|null}) Set to a string to
      * specify the path to a client certificate file. PEM is the default
@@ -64,12 +61,10 @@ final class RequestOptions
      * supported certificate format.
      */
     public const CERT = 'cert';
-
     /**
      * cert_type: (string) Specify the SSL client certificate file type.
      */
     public const CERT_TYPE = 'cert_type';
-
     /**
      * cookies: (false|GuzzleHttp\Cookie\CookieJarInterface, default=false)
      * Specifies whether or not cookies are used in a request or what cookie
@@ -78,14 +73,12 @@ final class RequestOptions
      * an instance of {@see Cookie\CookieJarInterface}.
      */
     public const COOKIES = 'cookies';
-
     /**
      * connect_timeout: (int|float, default=0) Number of seconds to wait while
      * trying to connect to a server. Use 0 to wait 300 seconds (the default
      * behavior).
      */
     public const CONNECT_TIMEOUT = 'connect_timeout';
-
     /**
      * crypto_method: (int) A value describing the minimum TLS protocol
      * version to use.
@@ -102,7 +95,6 @@ final class RequestOptions
      * minimum.
      */
     public const CRYPTO_METHOD = 'crypto_method';
-
     /**
      * crypto_method_max: (int) A value describing the maximum TLS protocol
      * version to use.
@@ -114,32 +106,27 @@ final class RequestOptions
      * in order to specify a maximum TLS version with the cURL handler.
      */
     public const CRYPTO_METHOD_MAX = 'crypto_method_max';
-
     /**
      * curl: (array) Raw cURL options to apply when using a built-in cURL handler.
      */
     public const CURL = 'curl';
-
     /**
      * debug: (bool|resource) Set to true or set to a PHP stream returned by
      * fopen()  enable debug output with the HTTP handler used to send a
      * request.
      */
     public const DEBUG = 'debug';
-
     /**
      * decode_content: (bool|string, default=true) Specify whether or not
      * Content-Encoding responses (gzip, deflate, etc.) are automatically
      * decoded.
      */
     public const DECODE_CONTENT = 'decode_content';
-
     /**
      * delay: (int|float) The amount of time to delay before sending in
      * milliseconds.
      */
     public const DELAY = 'delay';
-
     /**
      * expect: (bool|integer) Controls the behavior of the
      * "Expect: 100-Continue" header.
@@ -157,7 +144,6 @@ final class RequestOptions
      * using HTTP/1.1.
      */
     public const EXPECT = 'expect';
-
     /**
      * form_params: (array<array-key, string|int|float|bool|null|array>)
      * Associative array of form field names to scalar, null, or nested array
@@ -165,14 +151,12 @@ final class RequestOptions
      * when no Content-Type header is already present.
      */
     public const FORM_PARAMS = 'form_params';
-
     /**
      * headers: (array<array-key, string|non-empty-array<array-key, string>>|null)
      * Associative array of HTTP headers. Each value MUST be a string or non-empty
      * array of strings.
      */
     public const HEADERS = 'headers';
-
     /**
      * http_errors: (bool, default=true) Set to false to disable exceptions
      * when a non- successful HTTP response is received. By default,
@@ -180,7 +164,6 @@ final class RequestOptions
      * works if your handler has the `httpErrors` middleware.
      */
     public const HTTP_ERRORS = 'http_errors';
-
     /**
      * idn_conversion: (bool|int|null, default=false) A combination of IDNA_*
      * constants for PHP's idn_to_ascii() function. Set to false or null to
@@ -188,14 +171,12 @@ final class RequestOptions
      * (IDNA_DEFAULT constant).
      */
     public const IDN_CONVERSION = 'idn_conversion';
-
     /**
      * json: (mixed) Adds JSON data to a request. The provided value is JSON
      * encoded and a Content-Type header of application/json will be added to
      * the request if no Content-Type header is already present.
      */
     public const JSON = 'json';
-
     /**
      * multipart: (array) Array of part arrays, each containing a required
      * "name" key mapping to the string or integer form field name, a required
@@ -206,7 +187,6 @@ final class RequestOptions
      * "headers" and "filename" cannot be used when "contents" is an array.
      */
     public const MULTIPART = 'multipart';
-
     /**
      * multiplex: (string) Controls how a request sent through a built-in
      * cURL handler relates to shared, multiplexed connections: how an HTTP/2
@@ -292,14 +272,12 @@ final class RequestOptions
      * request option without client-side enforcement.
      */
     public const MULTIPLEX = 'multiplex';
-
     /**
      * on_headers: (callable) A callable that is invoked when the HTTP headers
      * of the response have been received but the body has not yet begun to
      * download.
      */
     public const ON_HEADERS = 'on_headers';
-
     /**
      * on_stats: (callable) allows you to get access to transfer statistics of
      * a request and access the lower level transfer details of the handler
@@ -310,7 +288,6 @@ final class RequestOptions
      * taken to send the request.
      */
     public const ON_STATS = 'on_stats';
-
     /**
      * on_trailers: (callable) A callable that is invoked by the built-in cURL
      * handlers once per successful transfer, after the response body has been
@@ -323,7 +300,6 @@ final class RequestOptions
      * response.
      */
     public const ON_TRAILERS = 'on_trailers';
-
     /**
      * progress: (callable) Defines a function to invoke when transfer
      * progress is made. The function accepts the following positional
@@ -332,14 +308,12 @@ final class RequestOptions
      * uploaded, the number of bytes uploaded so far.
      */
     public const PROGRESS = 'progress';
-
     /**
      * protocols: (non-empty-array<array-key, string>, default=['http', 'https'])
      * Allowed URI schemes. Built-in handlers accept only the case-sensitive
      * values "http" and "https".
      */
     public const PROTOCOLS = 'protocols';
-
     /**
      * proxy: (string|array) Pass a string to specify an HTTP proxy, or an
      * array to specify different proxies for different protocols (where the
@@ -348,7 +322,6 @@ final class RequestOptions
      * specify hosts or host-and-port pairs that should not be proxied.
      */
     public const PROXY = 'proxy';
-
     /**
      * query: (array<array-key, mixed>|string) Associative array of query string
      * values to add to the request. This option uses PHP's http_build_query()
@@ -356,14 +329,12 @@ final class RequestOptions
      * more control than what this method provides
      */
     public const QUERY = 'query';
-
     /**
      * sink: (resource|string|\Psr\Http\Message\StreamInterface) Where the data
      * of the response is written to. Defaults to a PHP temp stream. Providing
      * a string will write data to a file by the given name.
      */
     public const SINK = 'sink';
-
     /**
      * synchronous: (bool) Set to true to inform HTTP handlers that you intend
      * on waiting on the response. This can be useful for optimizations. Note
@@ -371,7 +342,6 @@ final class RequestOptions
      * client methods.
      */
     public const SYNCHRONOUS = 'synchronous';
-
     /**
      * ssl_key: (array{0: string, 1?: string|null}|string) Specify the path to
      * a private SSL key file. PEM is the default private key format. If a
@@ -381,24 +351,20 @@ final class RequestOptions
      * ssl_key_type to specify another supported key format.
      */
     public const SSL_KEY = 'ssl_key';
-
     /**
      * ssl_key_type: (string) Specify the SSL private key file type.
      */
     public const SSL_KEY_TYPE = 'ssl_key_type';
-
     /**
      * stream: (bool) Set to true to attempt to stream a response rather than
      * download it all up-front.
      */
     public const STREAM = 'stream';
-
     /**
      * stream_context: (array) PHP stream context options to merge into the
      * context used by the built-in stream handler.
      */
     public const STREAM_CONTEXT = 'stream_context';
-
     /**
      * verify: (bool|string, default=true) Describes the SSL certificate
      * verification behavior of a request. Set to true to enable SSL
@@ -408,30 +374,25 @@ final class RequestOptions
      * disk to enable verification using a custom certificate.
      */
     public const VERIFY = 'verify';
-
     /**
      * timeout: (int|float, default=0) Number describing the timeout of the
      * request in seconds. Use 0 to wait indefinitely (the default behavior).
      */
     public const TIMEOUT = 'timeout';
-
     /**
      * read_timeout: (int|float, default=default_socket_timeout ini setting)
      * Number describing the body read timeout, for stream requests.
      */
     public const READ_TIMEOUT = 'read_timeout';
-
     /**
      * retries: (int) Current retry count used by the retry middleware.
      */
     public const RETRIES = 'retries';
-
     /**
      * version: (string|int|float) Specifies the HTTP protocol version to attempt
      * to use.
      */
     public const VERSION = 'version';
-
     /**
      * force_ip_resolve: (string) Set to "v4" to force IPv4 resolution or "v6"
      * for IPv6 resolution when supported by the handler.

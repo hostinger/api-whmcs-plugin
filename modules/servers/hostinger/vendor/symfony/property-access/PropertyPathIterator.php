@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\PropertyAccess;
+namespace HostingerWhmcsVendor\Symfony\Component\PropertyAccess;
 
 /**
  * Traverses a property path and provides additional methods to find out
@@ -21,17 +20,14 @@ namespace Symfony\Component\PropertyAccess;
  */
 class PropertyPathIterator extends \ArrayIterator implements PropertyPathIteratorInterface
 {
-    public function __construct(
-        protected PropertyPathInterface $path,
-    ) {
+    public function __construct(protected PropertyPathInterface $path)
+    {
         parent::__construct($path->getElements());
     }
-
     public function isIndex(): bool
     {
         return $this->path->isIndex($this->key());
     }
-
     public function isProperty(): bool
     {
         return $this->path->isProperty($this->key());

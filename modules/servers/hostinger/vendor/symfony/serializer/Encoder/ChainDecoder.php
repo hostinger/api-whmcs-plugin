@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Encoder;
 
-namespace Symfony\Component\Serializer\Encoder;
-
-use Symfony\Component\Serializer\Exception\RuntimeException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\RuntimeException;
 /**
  * Decoder delegating the decoding to a chain of decoders.
  *
@@ -28,31 +26,25 @@ class ChainDecoder implements ContextAwareDecoderInterface
      * @var array<string, array-key>
      */
     private array $decoderByFormat = [];
-
     /**
      * @param array<DecoderInterface> $decoders
      */
-    public function __construct(
-        private readonly array $decoders = [],
-    ) {
+    public function __construct(private readonly array $decoders = [])
+    {
     }
-
     final public function decode(string $data, string $format, array $context = []): mixed
     {
         return $this->getDecoder($format, $context)->decode($data, $format, $context);
     }
-
     public function supportsDecoding(string $format, array $context = []): bool
     {
         try {
             $this->getDecoder($format, $context);
         } catch (RuntimeException) {
-            return false;
+            return \false;
         }
-
-        return true;
+        return \true;
     }
-
     /**
      * Gets the decoder supporting the format.
      *
@@ -60,24 +52,19 @@ class ChainDecoder implements ContextAwareDecoderInterface
      */
     private function getDecoder(string $format, array $context): DecoderInterface
     {
-        if (isset($this->decoderByFormat[$format])
-            && isset($this->decoders[$this->decoderByFormat[$format]])
-        ) {
+        if (isset($this->decoderByFormat[$format]) && isset($this->decoders[$this->decoderByFormat[$format]])) {
             return $this->decoders[$this->decoderByFormat[$format]];
         }
-
-        $cache = true;
+        $cache = \true;
         foreach ($this->decoders as $i => $decoder) {
             $cache = $cache && !$decoder instanceof ContextAwareDecoderInterface;
             if ($decoder->supportsDecoding($format, $context)) {
                 if ($cache) {
                     $this->decoderByFormat[$format] = $i;
                 }
-
                 return $decoder;
             }
         }
-
         throw new RuntimeException(\sprintf('No decoder found for format "%s".', $format));
     }
 }

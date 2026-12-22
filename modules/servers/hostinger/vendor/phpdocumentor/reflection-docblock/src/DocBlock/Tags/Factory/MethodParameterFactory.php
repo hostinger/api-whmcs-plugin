@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,8 +9,7 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection\DocBlock\Tags\Factory;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Factory;
 
 use function array_key_last;
 use function get_class;
@@ -19,7 +17,6 @@ use function gettype;
 use function method_exists;
 use function ucfirst;
 use function var_export;
-
 /**
  * @internal This class is not part of the BC promise of this library.
  */
@@ -36,15 +33,12 @@ final class MethodParameterFactory
         if (method_exists($this, $method)) {
             return $this->{$method}($defaultValue);
         }
-
         return '';
     }
-
     private function formatDouble(float $defaultValue): string
     {
-        return var_export($defaultValue, true);
+        return var_export($defaultValue, \true);
     }
-
     /**
      * @param mixed $defaultValue
      */
@@ -52,47 +46,37 @@ final class MethodParameterFactory
     {
         return 'null';
     }
-
     private function formatInteger(int $defaultValue): string
     {
-        return var_export($defaultValue, true);
+        return var_export($defaultValue, \true);
     }
-
     private function formatString(string $defaultValue): string
     {
-        return var_export($defaultValue, true);
+        return var_export($defaultValue, \true);
     }
-
     private function formatBoolean(bool $defaultValue): string
     {
-        return var_export($defaultValue, true);
+        return var_export($defaultValue, \true);
     }
-
     /**
      * @param array<(array<mixed>|int|float|bool|string|object|null)> $defaultValue
      */
     private function formatArray(array $defaultValue): string
     {
         $formatedValue = '[';
-
         foreach ($defaultValue as $key => $value) {
             $method = 'format' . ucfirst(gettype($value));
             if (!method_exists($this, $method)) {
                 continue;
             }
-
             $formatedValue .= $this->{$method}($value);
-
             if ($key === array_key_last($defaultValue)) {
                 continue;
             }
-
             $formatedValue .= ',';
         }
-
         return $formatedValue . ']';
     }
-
     private function formatObject(object $defaultValue): string
     {
         return 'new ' . get_class($defaultValue) . '()';

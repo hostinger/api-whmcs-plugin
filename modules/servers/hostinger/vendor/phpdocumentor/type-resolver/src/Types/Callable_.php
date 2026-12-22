@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,13 +9,10 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\Types;
 
-namespace phpDocumentor\Reflection\Types;
-
-use phpDocumentor\Reflection\Type;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
 use function implode;
-
 /**
  * Value Object representing a Callable type.
  *
@@ -30,36 +26,28 @@ final class Callable_ implements Type
     private $returnType;
     /** @var CallableParameter[] */
     private $parameters;
-
     /**
      * @param CallableParameter[] $parameters
      */
-    public function __construct(
-        string $identifier = 'callable',
-        array $parameters = [],
-        ?Type $returnType = null
-    ) {
+    public function __construct(string $identifier = 'callable', array $parameters = [], ?Type $returnType = null)
+    {
         $this->identifier = $identifier;
         $this->parameters = $parameters;
         $this->returnType = $returnType;
     }
-
     public function getIdentifier(): string
     {
         return $this->identifier;
     }
-
     /** @return CallableParameter[] */
     public function getParameters(): array
     {
         return $this->parameters;
     }
-
     public function getReturnType(): ?Type
     {
         return $this->returnType;
     }
-
     /**
      * Returns a rendered output of the Type as it would be used in a DocBlock.
      */
@@ -68,13 +56,11 @@ final class Callable_ implements Type
         if (!$this->parameters && $this->returnType === null) {
             return $this->identifier;
         }
-
         if ($this->returnType instanceof self) {
             $returnType = '(' . (string) $this->returnType . ')';
         } else {
             $returnType = (string) $this->returnType;
         }
-
         return $this->identifier . '(' . implode(', ', $this->parameters) . '): ' . $returnType;
     }
 }

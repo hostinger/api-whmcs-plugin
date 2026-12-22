@@ -8,13 +8,11 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Encoder;
 
-namespace Symfony\Component\Serializer\Context\Encoder;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Encoder\XmlEncoder;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Encoder\XmlEncoder;
 /**
  * A helper providing autocompletion for available XmlEncoder options.
  *
@@ -23,7 +21,6 @@ use Symfony\Component\Serializer\Encoder\XmlEncoder;
 final class XmlEncoderContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures whether the decoded result should be considered as a collection
      * or as a single element.
@@ -32,7 +29,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::AS_COLLECTION, $asCollection);
     }
-
     /**
      * Configures node types to ignore while decoding.
      *
@@ -44,7 +40,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::DECODER_IGNORED_NODE_TYPES, $decoderIgnoredNodeTypes);
     }
-
     /**
      * Configures node types to ignore while encoding.
      *
@@ -56,7 +51,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::ENCODER_IGNORED_NODE_TYPES, $encoderIgnoredNodeTypes);
     }
-
     /**
      * Configures the DOMDocument encoding.
      *
@@ -66,7 +60,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::ENCODING, $encoding);
     }
-
     /**
      * Configures whether to encode with indentation and extra space.
      *
@@ -76,7 +69,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::FORMAT_OUTPUT, $formatOutput);
     }
-
     /**
      * Configures the DOMDocument::loadXml options bitmask.
      *
@@ -88,7 +80,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::LOAD_OPTIONS, $loadOptions);
     }
-
     /**
      * Configures the DOMDocument::saveXml options bitmask.
      *
@@ -100,7 +91,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::SAVE_OPTIONS, $saveOptions);
     }
-
     /**
      * Configures whether to keep empty nodes.
      */
@@ -108,7 +98,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::REMOVE_EMPTY_TAGS, $removeEmptyTags);
     }
-
     /**
      * Configures name of the root node.
      */
@@ -116,7 +105,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::ROOT_NODE_NAME, $rootNodeName);
     }
-
     /**
      * Configures whether the document will be standalone.
      *
@@ -126,7 +114,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::STANDALONE, $standalone);
     }
-
     /**
      * Configures whether casting numeric string attributes to integers or floats.
      */
@@ -134,7 +121,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::TYPE_CAST_ATTRIBUTES, $typeCastAttributes);
     }
-
     /**
      * Configures the version number of the document.
      *
@@ -144,7 +130,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::VERSION, $version);
     }
-
     /**
      * Configures whether to wrap strings within CDATA sections.
      */
@@ -152,7 +137,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::CDATA_WRAPPING, $cdataWrapping);
     }
-
     /**
      * Configures the pattern used to evaluate if a CDATA section should be added.
      */
@@ -160,7 +144,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::CDATA_WRAPPING_PATTERN, $cdataWrappingPattern);
     }
-
     /**
      * Configures whether to ignore empty attributes.
      */
@@ -168,7 +151,6 @@ final class XmlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(XmlEncoder::IGNORE_EMPTY_ATTRIBUTES, $ignoreEmptyAttributes);
     }
-
     /**
      * Configures whether to preserve numeric keys in array.
      */

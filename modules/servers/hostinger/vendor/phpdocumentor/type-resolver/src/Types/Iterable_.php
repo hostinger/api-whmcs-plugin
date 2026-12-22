@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,8 +9,7 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection\Types;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\Types;
 
 /**
  * Value Object representing iterable type
@@ -28,11 +26,9 @@ final class Iterable_ extends AbstractList
         if ($this->valueType === null) {
             return 'iterable';
         }
-
         if ($this->keyType) {
             return 'iterable<' . $this->keyType . ', ' . $this->valueType . '>';
         }
-
         return 'iterable<' . $this->valueType . '>';
     }
 }

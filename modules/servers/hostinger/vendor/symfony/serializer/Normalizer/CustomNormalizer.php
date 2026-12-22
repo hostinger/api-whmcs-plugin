@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer;
 
-namespace Symfony\Component\Serializer\Normalizer;
-
-use Symfony\Component\Serializer\SerializerAwareInterface;
-use Symfony\Component\Serializer\SerializerAwareTrait;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\SerializerAwareInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\SerializerAwareTrait;
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
  */
@@ -21,28 +19,20 @@ final class CustomNormalizer implements NormalizerInterface, DenormalizerInterfa
 {
     use ObjectToPopulateTrait;
     use SerializerAwareTrait;
-
     public function getSupportedTypes(?string $format): array
     {
-        return [
-            NormalizableInterface::class => true,
-            DenormalizableInterface::class => true,
-        ];
+        return [NormalizableInterface::class => \true, DenormalizableInterface::class => \true];
     }
-
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         return $data->normalize($this->serializer, $format, $context);
     }
-
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         $object = $this->extractObjectToPopulate($type, $context) ?? new $type();
         $object->denormalize($this->serializer, $data, $format, $context);
-
         return $object;
     }
-
     /**
      * Checks if the given class implements the NormalizableInterface.
      *
@@ -53,7 +43,6 @@ final class CustomNormalizer implements NormalizerInterface, DenormalizerInterfa
     {
         return $data instanceof NormalizableInterface;
     }
-
     /**
      * Checks if the given class implements the DenormalizableInterface.
      *

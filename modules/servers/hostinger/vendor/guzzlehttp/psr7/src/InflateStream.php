@@ -1,11 +1,9 @@
 <?php
 
-declare(strict_types=1);
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\GuzzleHttp\Psr7;
 
-namespace GuzzleHttp\Psr7;
-
-use Psr\Http\Message\StreamInterface;
-
+use HostingerWhmcsVendor\Psr\Http\Message\StreamInterface;
 /**
  * Uses PHP's zlib.inflate filter to inflate zlib (HTTP deflate, RFC1950) or gzipped (RFC1952) content.
  *
@@ -20,60 +18,39 @@ use Psr\Http\Message\StreamInterface;
 final class InflateStream implements StreamInterface
 {
     use StreamDecoratorTrait;
-
     /** @var StreamInterface */
     private $stream;
-
     /** @var StreamInterface|null */
     private $source;
-
     public function __construct(StreamInterface $stream)
     {
         $this->source = $stream;
         $inflated = self::inflate($stream);
         $this->stream = $stream->isSeekable() ? $inflated : new NoSeekStream($inflated);
     }
-
     public function close(): void
     {
         $this->source = null;
         $this->stream->close();
     }
-
     public function detach()
     {
         $this->source = null;
-
         return $this->stream->detach();
     }
-
-    public function seek($offset, $whence = SEEK_SET): void
+    public function seek($offset, $whence = \SEEK_SET): void
     {
         if (!\is_int($offset)) {
-            \trigger_deprecation(
-                'guzzlehttp/psr7',
-                '2.11',
-                'Passing %s to StreamInterface::seek() is deprecated; guzzlehttp/psr7 3.0 requires int for $offset.',
-                \get_debug_type($offset)
-            );
+            \HostingerWhmcsVendor\trigger_deprecation('guzzlehttp/psr7', '2.11', 'Passing %s to StreamInterface::seek() is deprecated; guzzlehttp/psr7 3.0 requires int for $offset.', \get_debug_type($offset));
         }
-
         if (!\is_int($whence)) {
-            \trigger_deprecation(
-                'guzzlehttp/psr7',
-                '2.11',
-                'Passing %s to StreamInterface::seek() is deprecated; guzzlehttp/psr7 3.0 requires int for $whence.',
-                \get_debug_type($whence)
-            );
+            \HostingerWhmcsVendor\trigger_deprecation('guzzlehttp/psr7', '2.11', 'Passing %s to StreamInterface::seek() is deprecated; guzzlehttp/psr7 3.0 requires int for $whence.', \get_debug_type($whence));
         }
-
         $this->stream->seek($offset, $whence);
-
-        if ($offset === 0 && $whence === SEEK_SET && $this->source !== null) {
+        if ($offset === 0 && $whence === \SEEK_SET && $this->source !== null) {
             $this->stream = self::inflate($this->source);
         }
     }
-
     private static function inflate(StreamInterface $stream): Stream
     {
         $resource = StreamWrapper::getResource($stream);
@@ -81,8 +58,7 @@ final class InflateStream implements StreamInterface
         // See https://www.zlib.net/manual.html#Advanced definition of inflateInit2
         // "Add 32 to windowBits to enable zlib and gzip decoding with automatic header detection"
         // Default window size is 15.
-        stream_filter_append($resource, 'zlib.inflate', STREAM_FILTER_READ, ['window' => 15 + 32]);
-
+        stream_filter_append($resource, 'zlib.inflate', \STREAM_FILTER_READ, ['window' => 15 + 32]);
         return new Stream($resource);
     }
 }

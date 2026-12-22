@@ -8,13 +8,11 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer;
 
-namespace Symfony\Component\Serializer;
-
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
-use Symfony\Component\Serializer\Exception\UnexpectedValueException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\ExceptionInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\NotNormalizableValueException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\UnexpectedValueException;
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
  */
@@ -30,7 +28,6 @@ interface SerializerInterface
      * @throws ExceptionInterface            Occurs for all the other cases of serialization-related errors
      */
     public function serialize(mixed $data, string $format, array $context = []): string;
-
     /**
      * Deserializes data into the given type.
      *

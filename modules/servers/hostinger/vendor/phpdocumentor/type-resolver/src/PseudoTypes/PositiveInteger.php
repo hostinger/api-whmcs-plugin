@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,13 +9,11 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
-namespace phpDocumentor\Reflection\PseudoTypes;
-
-use phpDocumentor\Reflection\PseudoType;
-use phpDocumentor\Reflection\Type;
-use phpDocumentor\Reflection\Types\Integer;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoType;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Integer;
 /**
  * Value Object representing the type 'positive-int'.
  *
@@ -28,7 +25,6 @@ final class PositiveInteger extends Integer implements PseudoType
     {
         return new Integer();
     }
-
     /**
      * Returns a rendered output of the Type as it would be used in a DocBlock.
      */

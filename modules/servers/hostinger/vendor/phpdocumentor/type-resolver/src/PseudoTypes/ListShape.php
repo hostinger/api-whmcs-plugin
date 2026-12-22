@@ -1,11 +1,9 @@
 <?php
 
-declare(strict_types=1);
-
-namespace phpDocumentor\Reflection\PseudoTypes;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
 use function implode;
-
 /** @psalm-immutable */
 final class ListShape extends ArrayShape
 {

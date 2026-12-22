@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of phpDocumentor.
  *
@@ -8,17 +9,13 @@
  *  @link      http://phpdoc.org
  *
  */
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
-declare(strict_types=1);
-
-namespace phpDocumentor\Reflection\PseudoTypes;
-
-use phpDocumentor\Reflection\PseudoType;
-use phpDocumentor\Reflection\Type;
-use phpDocumentor\Reflection\Types\Integer;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoType;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Integer;
 use function implode;
-
 /**
  * Value Object representing the `int-mask` type.
  *
@@ -28,12 +25,10 @@ final class IntMask extends Integer implements PseudoType
 {
     /** @var Type[] */
     private $types;
-
     public function __construct(Type ...$types)
     {
         $this->types = $types;
     }
-
     /**
      * @return Type[]
      */
@@ -41,12 +36,10 @@ final class IntMask extends Integer implements PseudoType
     {
         return $this->types;
     }
-
     public function underlyingType(): Type
     {
         return new Integer();
     }
-
     public function __toString(): string
     {
         return 'int-mask<' . implode(', ', $this->types) . '>';

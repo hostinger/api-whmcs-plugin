@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,40 +9,29 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags;
-
-use phpDocumentor\Reflection\DocBlock\Description;
-use phpDocumentor\Reflection\Type;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Description;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
 /**
  * Reflection class for the {@}param tag in a Docblock.
  */
 final class Param extends TagWithType
 {
     private ?string $variableName = null;
-
     /** @var bool determines whether this is a variadic argument */
     private bool $isVariadic;
-
     /** @var bool determines whether this is passed by reference */
     private bool $isReference;
-
-    public function __construct(
-        ?string $variableName,
-        ?Type $type = null,
-        bool $isVariadic = false,
-        ?Description $description = null,
-        bool $isReference = false
-    ) {
-        $this->name         = 'param';
+    public function __construct(?string $variableName, ?Type $type = null, bool $isVariadic = \false, ?Description $description = null, bool $isReference = \false)
+    {
+        $this->name = 'param';
         $this->variableName = $variableName;
-        $this->type         = $type;
-        $this->isVariadic   = $isVariadic;
-        $this->description  = $description;
-        $this->isReference  = $isReference;
+        $this->type = $type;
+        $this->isVariadic = $isVariadic;
+        $this->description = $description;
+        $this->isReference = $isReference;
     }
-
     /**
      * Returns the variable's name.
      */
@@ -51,7 +39,6 @@ final class Param extends TagWithType
     {
         return $this->variableName;
     }
-
     /**
      * Returns whether this tag is variadic.
      */
@@ -59,7 +46,6 @@ final class Param extends TagWithType
     {
         return $this->isVariadic;
     }
-
     /**
      * Returns whether this tag is passed by reference.
      */
@@ -67,7 +53,6 @@ final class Param extends TagWithType
     {
         return $this->isReference;
     }
-
     /**
      * Returns a string representation for this tag.
      */
@@ -78,17 +63,12 @@ final class Param extends TagWithType
         } else {
             $description = '';
         }
-
         $variableName = '';
         if ($this->variableName !== null && $this->variableName !== '') {
             $variableName .= ($this->isReference ? '&' : '') . ($this->isVariadic ? '...' : '');
             $variableName .= '$' . $this->variableName;
         }
-
         $type = (string) $this->type;
-
-        return $type
-            . ($variableName !== '' ? ($type !== '' ? ' ' : '') . $variableName : '')
-            . ($description !== '' ? ($type !== '' || $variableName !== '' ? ' ' : '') . $description : '');
+        return $type . ($variableName !== '' ? ($type !== '' ? ' ' : '') . $variableName : '') . ($description !== '' ? ($type !== '' || $variableName !== '' ? ' ' : '') . $description : '');
     }
 }

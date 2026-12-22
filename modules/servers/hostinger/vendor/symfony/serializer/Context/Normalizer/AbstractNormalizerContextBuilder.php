@@ -8,14 +8,12 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Normalizer;
 
-namespace Symfony\Component\Serializer\Context\Normalizer;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 /**
  * A helper providing autocompletion for available AbstractNormalizer options.
  *
@@ -24,7 +22,6 @@ use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures how many loops of circular reference to allow while normalizing.
      *
@@ -42,7 +39,6 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     {
         return $this->with(AbstractNormalizer::CIRCULAR_REFERENCE_LIMIT, $circularReferenceLimit);
     }
-
     /**
      * Configures an object to be updated instead of creating a new instance.
      *
@@ -53,7 +49,6 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     {
         return $this->with(AbstractNormalizer::OBJECT_TO_POPULATE, $objectToPopulate);
     }
-
     /**
      * Configures groups containing attributes to (de)normalize.
      *
@@ -66,10 +61,8 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
         if (null === $groups) {
             return $this->with(AbstractNormalizer::GROUPS, null);
         }
-
         return $this->with(AbstractNormalizer::GROUPS, (array) $groups);
     }
-
     /**
      * Configures attributes to (de)normalize.
      *
@@ -84,16 +77,13 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     public function withAttributes(?array $attributes): static
     {
         $it = new \RecursiveIteratorIterator(new \RecursiveArrayIterator($attributes ?? []), \RecursiveIteratorIterator::LEAVES_ONLY);
-
         foreach ($it as $attribute) {
             if (!\is_string($attribute)) {
                 throw new InvalidArgumentException(\sprintf('Each attribute must be a string, "%s" given.', get_debug_type($attribute)));
             }
         }
-
         return $this->with(AbstractNormalizer::ATTRIBUTES, $attributes);
     }
-
     /**
      * If AbstractNormalizer::ATTRIBUTES are specified, and the source has fields that are not part of that list,
      * configures whether to ignore those attributes or throw an ExtraAttributesException.
@@ -102,7 +92,6 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     {
         return $this->with(AbstractNormalizer::ALLOW_EXTRA_ATTRIBUTES, $allowExtraAttributes);
     }
-
     /**
      * @deprecated since Symfony 7.1, use withDefaultConstructorArguments(?array $defaultConstructorArguments)" instead
      *
@@ -111,10 +100,8 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     public function withDefaultContructorArguments(?array $defaultContructorArguments): static
     {
         trigger_deprecation('symfony/serializer', '7.1', 'The "%s()" method is deprecated, use "withDefaultConstructorArguments(?array $defaultConstructorArguments)" instead.', __METHOD__);
-
         return self::withDefaultConstructorArguments($defaultContructorArguments);
     }
-
     /**
      * Configures a hashmap of classes containing hashmaps of constructor argument => default value.
      *
@@ -128,7 +115,6 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     {
         return $this->with(AbstractNormalizer::DEFAULT_CONSTRUCTOR_ARGUMENTS, $defaultConstructorArguments);
     }
-
     /**
      * Configures an hashmap of field name => callable to normalize this field.
      *
@@ -146,7 +132,6 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     {
         return $this->with(AbstractNormalizer::CALLBACKS, $callbacks);
     }
-
     /**
      * Configures an handler to call when a circular reference has been detected.
      *
@@ -159,7 +144,6 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     {
         return $this->with(AbstractNormalizer::CIRCULAR_REFERENCE_HANDLER, $circularReferenceHandler);
     }
-
     /**
      * Configures attributes to be skipped when normalizing an object tree.
      *
@@ -176,12 +160,11 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     {
         return $this->with(AbstractNormalizer::IGNORED_ATTRIBUTES, $ignoredAttributes);
     }
-
     /**
      * Configures requiring all properties to be listed in the input instead
      * of falling back to null for nullable ones.
      */
-    public function withRequireAllProperties(?bool $requireAllProperties = true): static
+    public function withRequireAllProperties(?bool $requireAllProperties = \true): static
     {
         return $this->with(AbstractNormalizer::REQUIRE_ALL_PROPERTIES, $requireAllProperties);
     }

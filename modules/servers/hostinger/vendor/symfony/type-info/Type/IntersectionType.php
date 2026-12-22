@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 
-namespace Symfony\Component\TypeInfo\Type;
-
-use Symfony\Component\TypeInfo\Exception\InvalidArgumentException;
-use Symfony\Component\TypeInfo\Type;
-
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 /**
  * @author Mathias Arlaud <mathias.arlaud@gmail.com>
  * @author Baptiste Leduc <baptiste.leduc@gmail.com>
@@ -28,7 +26,6 @@ final class IntersectionType extends Type implements CompositeTypeInterface
      * @var list<T>
      */
     private readonly array $types;
-
     /**
      * @param list<T> $types
      */
@@ -37,21 +34,17 @@ final class IntersectionType extends Type implements CompositeTypeInterface
         if (\count($types) < 2) {
             throw new InvalidArgumentException(\sprintf('"%s" expects at least 2 types.', self::class));
         }
-
         foreach ($types as $type) {
             if ($type instanceof CompositeTypeInterface || $type instanceof NullableType) {
                 throw new InvalidArgumentException(\sprintf('Cannot set "%s" as a "%s" part.', $type, self::class));
             }
-
             while ($type instanceof WrappingTypeInterface) {
                 $type = $type->getWrappedType();
             }
-
             if (!$type instanceof ObjectType) {
                 throw new InvalidArgumentException(\sprintf('Cannot set "%s" as a "%s" part.', $type, self::class));
             }
         }
-
         $uniqueTypes = [];
         $seenTypes = [];
         foreach ($types as $type) {
@@ -62,11 +55,9 @@ final class IntersectionType extends Type implements CompositeTypeInterface
                 $uniqueTypes[] = $type;
             }
         }
-
-        usort($uniqueTypes, static fn (Type $a, Type $b): int => (string) $a <=> (string) $b);
+        usort($uniqueTypes, static fn(Type $a, Type $b): int => (string) $a <=> (string) $b);
         $this->types = $uniqueTypes;
     }
-
     /**
      * @return list<T>
      */
@@ -74,39 +65,32 @@ final class IntersectionType extends Type implements CompositeTypeInterface
     {
         return $this->types;
     }
-
     public function composedTypesAreSatisfiedBy(callable $specification): bool
     {
         foreach ($this->types as $type) {
             if (!$type->isSatisfiedBy($specification)) {
-                return false;
+                return \false;
             }
         }
-
-        return true;
+        return \true;
     }
-
     public function accepts(mixed $value): bool
     {
         foreach ($this->types as $type) {
             if (!$type->accepts($value)) {
-                return false;
+                return \false;
             }
         }
-
-        return true;
+        return \true;
     }
-
     public function __toString(): string
     {
         $string = '';
         $glue = '';
-
         foreach ($this->types as $t) {
-            $string .= $glue.($t instanceof CompositeTypeInterface ? '('.$t.')' : $t);
+            $string .= $glue . ($t instanceof CompositeTypeInterface ? '(' . $t . ')' : $t);
             $glue = '&';
         }
-
         return $string;
     }
 }

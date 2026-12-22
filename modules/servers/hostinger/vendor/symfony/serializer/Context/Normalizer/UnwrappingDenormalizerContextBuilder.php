@@ -8,16 +8,14 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Normalizer;
 
-namespace Symfony\Component\Serializer\Context\Normalizer;
-
-use Symfony\Component\PropertyAccess\Exception\InvalidPropertyPathException;
-use Symfony\Component\PropertyAccess\PropertyPath;
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Normalizer\UnwrappingDenormalizer;
-
+use HostingerWhmcsVendor\Symfony\Component\PropertyAccess\Exception\InvalidPropertyPathException;
+use HostingerWhmcsVendor\Symfony\Component\PropertyAccess\PropertyPath;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer\UnwrappingDenormalizer;
 /**
  * A helper providing autocompletion for available UnwrappingDenormalizer options.
  *
@@ -26,7 +24,6 @@ use Symfony\Component\Serializer\Normalizer\UnwrappingDenormalizer;
 final class UnwrappingDenormalizerContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures the path of wrapped data during denormalization.
      *
@@ -41,13 +38,11 @@ final class UnwrappingDenormalizerContextBuilder implements ContextBuilderInterf
         if (null === $unwrapPath) {
             return $this->with(UnwrappingDenormalizer::UNWRAP_PATH, null);
         }
-
         try {
             new PropertyPath($unwrapPath);
         } catch (InvalidPropertyPathException $e) {
             throw new InvalidArgumentException(\sprintf('The "%s" property path is not valid.', $unwrapPath), previous: $e);
         }
-
         return $this->with(UnwrappingDenormalizer::UNWRAP_PATH, $unwrapPath);
     }
 }

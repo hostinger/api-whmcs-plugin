@@ -4,8 +4,7 @@
   "type": "project",
   "require": {
     "php": "^8.2",
-    "hostinger/api-php-sdk": "^10.2",
-    "psr/container": "^1.1"
+    "hostinger/api-php-sdk": "^10.2"
   },
   "config": {
     "platform": {

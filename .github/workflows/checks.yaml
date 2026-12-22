@@ -41,10 +41,9 @@ jobs:
       - name: Lint module code
         run: find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Committed vendor/ matches composer.lock
+      - name: Committed vendor/ matches a fresh prefixed build of composer.lock
         run: |
-          rm -rf vendor
-          GIT_DIR=/nonexistent COMPOSER_ROOT_VERSION=dev-main composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+          ../../../build/build-vendor.sh
           git status --porcelain -- vendor
           test -z "$(git status --porcelain -- vendor)"
           test -z "$(find vendor -name .git)"
@@ -56,6 +55,6 @@ jobs:
         working-directory: .
         run: php tests/smoke/smoke.php
 
-      - name: Load order with Illuminate Container 7.28 and 9.x
+      - name: Load order with WHMCS 8.13 and 9.1 vendor stand-ins
         working-directory: .
         run: tests/load-order/run.sh

@@ -8,14 +8,12 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Normalizer;
 
-namespace Symfony\Component\Serializer\Context\Normalizer;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 /**
  * A helper providing autocompletion for available DateTimeNormalizer options.
  *
@@ -24,7 +22,6 @@ use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 final class DateTimeNormalizerContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures the format of the date.
      *
@@ -34,7 +31,6 @@ final class DateTimeNormalizerContextBuilder implements ContextBuilderInterface
     {
         return $this->with(DateTimeNormalizer::FORMAT_KEY, $format);
     }
-
     /**
      * Configures the timezone of the date.
      *
@@ -52,7 +48,6 @@ final class DateTimeNormalizerContextBuilder implements ContextBuilderInterface
         if (null === $timezone) {
             return $this->with(DateTimeNormalizer::TIMEZONE_KEY, null)->with(DateTimeNormalizer::FORCE_TIMEZONE_KEY, $force);
         }
-
         if (\is_string($timezone)) {
             try {
                 $timezone = new \DateTimeZone($timezone);
@@ -60,10 +55,8 @@ final class DateTimeNormalizerContextBuilder implements ContextBuilderInterface
                 throw new InvalidArgumentException(\sprintf('The "%s" timezone is invalid.', $timezone), previous: $e);
             }
         }
-
         return $this->with(DateTimeNormalizer::TIMEZONE_KEY, $timezone)->with(DateTimeNormalizer::FORCE_TIMEZONE_KEY, $force);
     }
-
     /**
      * @param 'int'|'float'|null $cast
      */

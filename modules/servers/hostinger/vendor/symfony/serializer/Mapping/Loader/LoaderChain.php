@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Mapping\Loader;
 
-namespace Symfony\Component\Serializer\Mapping\Loader;
-
-use Symfony\Component\Serializer\Exception\MappingException;
-use Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\MappingException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
 /**
  * Calls multiple {@link LoaderInterface} instances in a chain.
  *
@@ -42,18 +40,14 @@ class LoaderChain implements LoaderInterface
             }
         }
     }
-
     public function loadClassMetadata(ClassMetadataInterface $metadata): bool
     {
-        $success = false;
-
+        $success = \false;
         foreach ($this->loaders as $loader) {
             $success = $loader->loadClassMetadata($metadata) || $success;
         }
-
         return $success;
     }
-
     /**
      * @return LoaderInterface[]
      */

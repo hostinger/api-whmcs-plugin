@@ -1,10 +1,9 @@
-<?php declare(strict_types = 1);
+<?php
 
-namespace PHPStan\PhpDocParser\Ast\PhpDoc;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\PHPStan\PhpDocParser\Ast\PhpDoc;
 
-use PHPStan\PhpDocParser\Ast\Node;
-
+use HostingerWhmcsVendor\PHPStan\PhpDocParser\Ast\Node;
 interface PhpDocTagValueNode extends Node
 {
-
 }

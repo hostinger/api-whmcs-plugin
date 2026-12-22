@@ -1,22 +1,18 @@
-<?php declare(strict_types = 1);
+<?php
 
-namespace PHPStan\PhpDocParser\Ast;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\PHPStan\PhpDocParser\Ast;
 
 interface Node
 {
-
-	public function __toString(): string;
-
-	/**
-	 * @param mixed $value
-	 */
-	public function setAttribute(string $key, $value): void;
-
-	public function hasAttribute(string $key): bool;
-
-	/**
-	 * @return mixed
-	 */
-	public function getAttribute(string $key);
-
+    public function __toString(): string;
+    /**
+     * @param mixed $value
+     */
+    public function setAttribute(string $key, $value): void;
+    public function hasAttribute(string $key): bool;
+    /**
+     * @return mixed
+     */
+    public function getAttribute(string $key);
 }

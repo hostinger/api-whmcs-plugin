@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\Serializer\Exception;
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Exception;
 
 /**
  * @author Maxime VEBER <maxime.veber@nekland.fr>
@@ -20,16 +19,10 @@ class MissingConstructorArgumentsException extends RuntimeException
      * @param string[]          $missingArguments
      * @param class-string|null $class
      */
-    public function __construct(
-        string $message,
-        int $code = 0,
-        ?\Throwable $previous = null,
-        private array $missingArguments = [],
-        private ?string $class = null,
-    ) {
+    public function __construct(string $message, int $code = 0, ?\Throwable $previous = null, private array $missingArguments = [], private ?string $class = null)
+    {
         parent::__construct($message, $code, $previous);
     }
-
     /**
      * @return string[]
      */
@@ -37,7 +30,6 @@ class MissingConstructorArgumentsException extends RuntimeException
     {
         return $this->missingArguments;
     }
-
     /**
      * @return class-string|null
      */

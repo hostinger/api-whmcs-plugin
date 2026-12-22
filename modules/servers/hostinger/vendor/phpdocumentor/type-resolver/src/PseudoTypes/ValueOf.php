@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of phpDocumentor.
  *
@@ -8,15 +9,12 @@
  *  @link      http://phpdoc.org
  *
  */
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
-declare(strict_types=1);
-
-namespace phpDocumentor\Reflection\PseudoTypes;
-
-use phpDocumentor\Reflection\PseudoType;
-use phpDocumentor\Reflection\Type;
-use phpDocumentor\Reflection\Types\Mixed_;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoType;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Mixed_;
 /**
  * Value Object representing the `value-of` type.
  *
@@ -26,22 +24,18 @@ final class ValueOf extends Mixed_ implements PseudoType
 {
     /** @var Type */
     private $type;
-
     public function __construct(Type $type)
     {
         $this->type = $type;
     }
-
     public function getType(): Type
     {
         return $this->type;
     }
-
     public function underlyingType(): Type
     {
         return new Mixed_();
     }
-
     public function __toString(): string
     {
         return 'value-of<' . $this->type . '>';

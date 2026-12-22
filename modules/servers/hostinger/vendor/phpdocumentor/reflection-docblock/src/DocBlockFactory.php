@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,18 +9,16 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
-
-namespace phpDocumentor\Reflection;
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection;
 
 use InvalidArgumentException;
 use LogicException;
-use phpDocumentor\Reflection\DocBlock\DescriptionFactory;
-use phpDocumentor\Reflection\DocBlock\StandardTagFactory;
-use phpDocumentor\Reflection\DocBlock\Tag;
-use phpDocumentor\Reflection\DocBlock\TagFactory;
-use phpDocumentor\Reflection\DocBlock\Tags\Factory\Factory;
-use Webmozart\Assert\Assert;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\DescriptionFactory;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\StandardTagFactory;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tag;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\TagFactory;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Factory\Factory;
+use HostingerWhmcsVendor\Webmozart\Assert\Assert;
 use function array_shift;
 use function count;
 use function explode;
@@ -33,13 +30,10 @@ use function str_replace;
 use function strpos;
 use function substr;
 use function trim;
-
 final class DocBlockFactory implements DocBlockFactoryInterface
 {
     private DocBlock\DescriptionFactory $descriptionFactory;
-
     private TagFactory $tagFactory;
-
     /**
      * Initializes this factory with the required subcontractors.
      */
@@ -48,7 +42,6 @@ final class DocBlockFactory implements DocBlockFactoryInterface
         $this->descriptionFactory = $descriptionFactory;
         $this->tagFactory = $tagFactory;
     }
-
     /**
      * Factory method for easy instantiation.
      *
@@ -59,15 +52,12 @@ final class DocBlockFactory implements DocBlockFactoryInterface
         $fqsenResolver = new FqsenResolver();
         $tagFactory = StandardTagFactory::createInstance($fqsenResolver);
         $descriptionFactory = new DescriptionFactory($tagFactory);
-
         $docBlockFactory = new self($descriptionFactory, $tagFactory);
         foreach ($additionalTags as $tagName => $tagHandler) {
             $docBlockFactory->registerTagHandler($tagName, $tagHandler);
         }
-
         return $docBlockFactory;
     }
-
     /**
      * @param object|string $docblock A string containing the DocBlock to parse or an object supporting the
      *                                getDocComment method (such as a ReflectionClass object).
@@ -77,35 +67,19 @@ final class DocBlockFactory implements DocBlockFactoryInterface
         if (is_object($docblock)) {
             if (!method_exists($docblock, 'getDocComment')) {
                 $exceptionMessage = 'Invalid object passed; the given object must support the getDocComment method';
-
                 throw new InvalidArgumentException($exceptionMessage);
             }
-
             $docblock = $docblock->getDocComment();
             Assert::string($docblock);
         }
-
         Assert::stringNotEmpty($docblock);
-
         if ($context === null) {
             $context = new Types\Context('');
         }
-
         $parts = $this->splitDocBlock($this->stripDocComment($docblock));
-
         [$templateMarker, $summary, $description, $tags] = $parts;
-
-        return new DocBlock(
-            $summary,
-            $description ? $this->descriptionFactory->create($description, $context) : null,
-            $this->parseTagBlock($tags, $context),
-            $context,
-            $location,
-            $templateMarker === '#@+',
-            $templateMarker === '#@-'
-        );
+        return new DocBlock($summary, $description ? $this->descriptionFactory->create($description, $context) : null, $this->parseTagBlock($tags, $context), $context, $location, $templateMarker === '#@+', $templateMarker === '#@-');
     }
-
     /**
      * @param class-string<Tag>|Factory $handler
      */
@@ -113,7 +87,6 @@ final class DocBlockFactory implements DocBlockFactoryInterface
     {
         $this->tagFactory->registerTagHandler($tagName, $handler);
     }
-
     /**
      * Strips the asterisks from the DocBlock comment.
      *
@@ -124,17 +97,13 @@ final class DocBlockFactory implements DocBlockFactoryInterface
         $comment = preg_replace('#[ \t]*(?:\/\*\*|\*\/|\*)?[ \t]?(.*)?#u', '$1', $comment);
         Assert::string($comment);
         $comment = trim($comment);
-
         // reg ex above is not able to remove */ from a single line docblock
         if (substr($comment, -2) === '*/') {
             $comment = trim(substr($comment, 0, -2));
         }
-
         return str_replace(["\r\n", "\r"], "\n", $comment);
     }
-
     // phpcs:disable
-
     /**
      * Splits the DocBlock into a template marker, summary, description and block of tags.
      *
@@ -155,7 +124,6 @@ final class DocBlockFactory implements DocBlockFactoryInterface
         if (strpos($comment, '@') === 0) {
             return ['', '', '', $comment];
         }
-
         // clears all extra horizontal whitespace from the line endings to prevent parsing issues
         $comment = preg_replace('/\h*$/Sum', '', $comment);
         Assert::string($comment);
@@ -173,8 +141,7 @@ final class DocBlockFactory implements DocBlockFactoryInterface
          *
          * Big thanks to RichardJ for contributing this Regular Expression
          */
-        preg_match(
-            '/
+        preg_match('/
             \A
             # 1. Extract the template marker
             (?:(\#\@\+|\#\@\-)\n?)?
@@ -208,19 +175,13 @@ final class DocBlockFactory implements DocBlockFactoryInterface
 
             # 4. Extract the tags (anything that follows)
             (\s+ [\s\S]*)? # everything that follows
-            /ux',
-            $comment,
-            $matches
-        );
+            /ux', $comment, $matches);
         array_shift($matches);
-
         while (count($matches) < 4) {
             $matches[] = '';
         }
-
         return $matches;
     }
-
     /**
      * Creates the tag objects.
      *
@@ -235,16 +196,13 @@ final class DocBlockFactory implements DocBlockFactoryInterface
         if ($tags === null) {
             return [];
         }
-
         $result = [];
         $lines = $this->splitTagBlockIntoTagLines($tags);
         foreach ($lines as $key => $tagLine) {
             $result[$key] = $this->tagFactory->create(trim($tagLine), $context);
         }
-
         return $result;
     }
-
     /**
      * @return string[]
      */
@@ -258,27 +216,21 @@ final class DocBlockFactory implements DocBlockFactoryInterface
                 $result[count($result) - 1] .= "\n" . $tagLine;
             }
         }
-
         return $result;
     }
-
     private function filterTagBlock(string $tags): ?string
     {
         $tags = trim($tags);
         if (!$tags) {
             return null;
         }
-
         if ($tags[0] !== '@') {
             // @codeCoverageIgnoreStart
             // Can't simulate this; this only happens if there is an error with the parsing of the DocBlock that
             // we didn't foresee.
-
             throw new LogicException('A tag block started with text instead of an at-sign(@): ' . $tags);
-
             // @codeCoverageIgnoreEnd
         }
-
         return $tags;
     }
 }

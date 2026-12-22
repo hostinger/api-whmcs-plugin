@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,11 +9,9 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\Types;
 
-namespace phpDocumentor\Reflection\Types;
-
-use phpDocumentor\Reflection\Type;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
 /**
  * Value Object representing a nullable type. The real type is wrapped.
  *
@@ -24,7 +21,6 @@ final class Nullable implements Type
 {
     /** @var Type The actual type that is wrapped */
     private $realType;
-
     /**
      * Initialises this nullable type using the real type embedded
      */
@@ -32,7 +28,6 @@ final class Nullable implements Type
     {
         $this->realType = $realType;
     }
-
     /**
      * Provide access to the actual type directly, if needed.
      */
@@ -40,7 +35,6 @@ final class Nullable implements Type
     {
         return $this->realType;
     }
-
     /**
      * Returns a rendered output of the Type as it would be used in a DocBlock.
      */

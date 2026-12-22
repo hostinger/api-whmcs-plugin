@@ -1,15 +1,13 @@
 <?php
 
-declare(strict_types=1);
-
-namespace GuzzleHttp\Promise;
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\GuzzleHttp\Promise;
 
 final class State
 {
     private function __construct()
     {
     }
-
     /**
      * Returns true if a promise is pending.
      */
@@ -17,7 +15,6 @@ final class State
     {
         return $promise->getState() === PromiseInterface::PENDING;
     }
-
     /**
      * Returns true if a promise is fulfilled or rejected.
      */
@@ -25,7 +22,6 @@ final class State
     {
         return $promise->getState() !== PromiseInterface::PENDING;
     }
-
     /**
      * Returns true if a promise is fulfilled.
      */
@@ -33,7 +29,6 @@ final class State
     {
         return $promise->getState() === PromiseInterface::FULFILLED;
     }
-
     /**
      * Returns true if a promise is rejected.
      */

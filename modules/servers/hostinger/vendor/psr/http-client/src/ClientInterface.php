@@ -1,10 +1,9 @@
 <?php
 
-namespace Psr\Http\Client;
+namespace HostingerWhmcsVendor\Psr\Http\Client;
 
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
-
+use HostingerWhmcsVendor\Psr\Http\Message\RequestInterface;
+use HostingerWhmcsVendor\Psr\Http\Message\ResponseInterface;
 interface ClientInterface
 {
     /**

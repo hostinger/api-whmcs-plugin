@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,13 +9,10 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\Types;
 
-namespace phpDocumentor\Reflection\Types;
-
-use phpDocumentor\Reflection\Type;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
 use function implode;
-
 /**
  * Value Object representing the 'static' type.
  *
@@ -33,12 +29,10 @@ final class Static_ implements Type
 {
     /** @var Type[] */
     private $genericTypes;
-
     public function __construct(Type ...$genericTypes)
     {
         $this->genericTypes = $genericTypes;
     }
-
     /**
      * @return Type[]
      */
@@ -46,7 +40,6 @@ final class Static_ implements Type
     {
         return $this->genericTypes;
     }
-
     /**
      * Returns a rendered output of the Type as it would be used in a DocBlock.
      */
@@ -55,7 +48,6 @@ final class Static_ implements Type
         if ($this->genericTypes) {
             return 'static<' . implode(', ', $this->genericTypes) . '>';
         }
-
         return 'static';
     }
 }

@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Attribute;
 
-namespace Symfony\Component\Serializer\Attribute;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
 /**
  * @author Kévin Dunglas <dunglas@gmail.com>
  */
@@ -22,21 +20,18 @@ class MaxDepth
     /**
      * @param int $maxDepth The maximum serialization depth
      */
-    public function __construct(
-        public readonly int $maxDepth,
-    ) {
+    public function __construct(public readonly int $maxDepth)
+    {
         if ($maxDepth <= 0) {
             throw new InvalidArgumentException(\sprintf('Parameter given to "%s" must be a positive integer.', static::class));
         }
     }
-
     #[\Deprecated('Use the "maxdepth" property instead', 'symfony/serializer:7.4')]
     public function getMaxDepth(): int
     {
         return $this->maxDepth;
     }
 }
-
-if (!class_exists(\Symfony\Component\Serializer\Annotation\MaxDepth::class, false)) {
-    class_alias(MaxDepth::class, \Symfony\Component\Serializer\Annotation\MaxDepth::class);
+if (!class_exists(\HostingerWhmcsVendor\Symfony\Component\Serializer\Annotation\MaxDepth::class, \false)) {
+    class_alias(MaxDepth::class, \HostingerWhmcsVendor\Symfony\Component\Serializer\Annotation\MaxDepth::class);
 }

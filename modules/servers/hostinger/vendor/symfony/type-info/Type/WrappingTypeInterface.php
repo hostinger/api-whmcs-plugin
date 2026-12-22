@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 
-namespace Symfony\Component\TypeInfo\Type;
-
-use Symfony\Component\TypeInfo\Type;
-
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 /**
  * Represents a type wrapping another type.
  *
@@ -26,7 +24,6 @@ interface WrappingTypeInterface
      * @return T
      */
     public function getWrappedType(): Type;
-
     /**
      * @param callable(Type): bool $specification
      */

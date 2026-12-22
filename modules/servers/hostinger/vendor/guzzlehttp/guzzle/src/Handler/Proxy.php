@@ -1,11 +1,10 @@
 <?php
 
-namespace GuzzleHttp\Handler;
+namespace HostingerWhmcsVendor\GuzzleHttp\Handler;
 
-use GuzzleHttp\Promise\PromiseInterface;
-use GuzzleHttp\RequestOptions;
-use Psr\Http\Message\RequestInterface;
-
+use HostingerWhmcsVendor\GuzzleHttp\Promise\PromiseInterface;
+use HostingerWhmcsVendor\GuzzleHttp\RequestOptions;
+use HostingerWhmcsVendor\Psr\Http\Message\RequestInterface;
 /**
  * Provides basic proxies for handlers.
  *
@@ -28,7 +27,6 @@ class Proxy
             return empty($options[RequestOptions::SYNCHRONOUS]) ? $default($request, $options) : $sync($request, $options);
         };
     }
-
     /**
      * Sends streaming requests to a streaming compatible handler while sending
      * all other requests to a default handler.
@@ -48,7 +46,6 @@ class Proxy
             return empty($options['stream']) ? $default($request, $options) : $streaming($request, $options);
         };
     }
-
     /**
      * Sends requests to a fallback handler when the default cURL handler cannot
      * honor TLS 1.2 selection.
@@ -64,18 +61,14 @@ class Proxy
             if (self::requiresTls12Fallback($options)) {
                 return $fallback($request, $options);
             }
-
             return $default($request, $options);
         };
     }
-
     /**
      * @param array<string, mixed> $options
      */
     private static function requiresTls12Fallback(array $options): bool
     {
-        return isset($options[RequestOptions::CRYPTO_METHOD])
-            && $options[RequestOptions::CRYPTO_METHOD] === \STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT
-            && !CurlVersion::supportsTls12();
+        return isset($options[RequestOptions::CRYPTO_METHOD]) && $options[RequestOptions::CRYPTO_METHOD] === \STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT && !CurlVersion::supportsTls12();
     }
 }

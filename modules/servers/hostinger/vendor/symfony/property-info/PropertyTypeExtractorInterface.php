@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\PropertyInfo;
 
-namespace Symfony\Component\PropertyInfo;
-
-use Symfony\Component\PropertyInfo\Type as LegacyType;
-use Symfony\Component\TypeInfo\Type;
-
+use HostingerWhmcsVendor\Symfony\Component\PropertyInfo\Type as LegacyType;
+use HostingerWhmcsVendor\Symfony\Component\TypeInfo\Type;
 /**
  * Type Extractor Interface.
  *

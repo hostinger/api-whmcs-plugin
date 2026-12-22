@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Mapping\Factory;
 
-namespace Symfony\Component\Serializer\Mapping\Factory;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
 /**
  * Resolves a class name.
  *
@@ -30,13 +28,11 @@ trait ClassResolverTrait
     private function getClass(object|string $value): string
     {
         if (\is_string($value)) {
-            if (!class_exists($value) && !interface_exists($value, false)) {
+            if (!class_exists($value) && !interface_exists($value, \false)) {
                 throw new InvalidArgumentException(\sprintf('The class or interface "%s" does not exist.', $value));
             }
-
             return ltrim($value, '\\');
         }
-
         return $value::class;
     }
 }

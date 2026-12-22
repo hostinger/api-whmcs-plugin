@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Normalizer;
 
-namespace Symfony\Component\Serializer\Context\Normalizer;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 /**
  * A helper providing autocompletion for available AbstractObjectNormalizer options.
  *
@@ -28,7 +26,6 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
     {
         return $this->with(AbstractObjectNormalizer::ENABLE_MAX_DEPTH, $enableMaxDepth);
     }
-
     /**
      * Configures a pattern to keep track of the current depth.
      *
@@ -41,18 +38,14 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
         if (null === $depthKeyPattern) {
             return $this->with(AbstractObjectNormalizer::DEPTH_KEY_PATTERN, null);
         }
-
         // This will match every occurrences of sprintf specifiers
         $matches = [];
         preg_match_all('/(?<!%)(?:%{2})*%(?<specifier>[a-z])/', $depthKeyPattern, $matches);
-
         if (2 !== \count($matches['specifier']) || 's' !== $matches['specifier'][0] || 's' !== $matches['specifier'][1]) {
             throw new InvalidArgumentException(\sprintf('The depth key pattern "%s" is not valid. You must set exactly two string placeholders.', $depthKeyPattern));
         }
-
         return $this->with(AbstractObjectNormalizer::DEPTH_KEY_PATTERN, $depthKeyPattern);
     }
-
     /**
      * Configures whether verifying types match during denormalization.
      */
@@ -60,7 +53,6 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
     {
         return $this->with(AbstractObjectNormalizer::DISABLE_TYPE_ENFORCEMENT, $disableTypeEnforcement);
     }
-
     /**
      * Configures whether fields with the value `null` should be output during normalization.
      */
@@ -68,7 +60,6 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
     {
         return $this->with(AbstractObjectNormalizer::SKIP_NULL_VALUES, $skipNullValues);
     }
-
     /**
      * Configures whether uninitialized typed class properties should be excluded during normalization.
      */
@@ -76,7 +67,6 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
     {
         return $this->with(AbstractObjectNormalizer::SKIP_UNINITIALIZED_VALUES, $skipUninitializedValues);
     }
-
     /**
      * Configures a callback to allow to set a value for an attribute when the max depth has
      * been reached.
@@ -96,7 +86,6 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
     {
         return $this->with(AbstractObjectNormalizer::MAX_DEPTH_HANDLER, $maxDepthHandler);
     }
-
     /**
      * Configures which context key are not relevant to determine which attributes
      * of an object to (de)normalize.
@@ -107,7 +96,6 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
     {
         return $this->with(AbstractObjectNormalizer::EXCLUDE_FROM_CACHE_KEY, $excludeFromCacheKeys);
     }
-
     /**
      * Configures whether to tell the denormalizer to also populate existing objects on
      * attributes of the main object.
@@ -119,7 +107,6 @@ abstract class AbstractObjectNormalizerContextBuilder extends AbstractNormalizer
     {
         return $this->with(AbstractObjectNormalizer::DEEP_OBJECT_TO_POPULATE, $deepObjectToPopulate);
     }
-
     /**
      * Configures whether an empty object should be kept as an object (in
      * JSON: {}) or converted to a list (in JSON: []).

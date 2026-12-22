@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,14 +9,11 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock;
 
-namespace phpDocumentor\Reflection\DocBlock;
-
-use phpDocumentor\Reflection\DocBlock\Tags\Formatter;
-use phpDocumentor\Reflection\DocBlock\Tags\Formatter\PassthroughFormatter;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Formatter;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags\Formatter\PassthroughFormatter;
 use function vsprintf;
-
 /**
  * Object representing to description for a DocBlock.
  *
@@ -53,10 +49,8 @@ use function vsprintf;
 class Description
 {
     private string $bodyTemplate;
-
     /** @var Tag[] */
     private array $tags;
-
     /**
      * Initializes a Description with its body (template) and a listing of the tags used in the body template.
      *
@@ -65,9 +59,8 @@ class Description
     public function __construct(string $bodyTemplate, array $tags = [])
     {
         $this->bodyTemplate = $bodyTemplate;
-        $this->tags         = $tags;
+        $this->tags = $tags;
     }
-
     /**
      * Returns the body template.
      */
@@ -75,7 +68,6 @@ class Description
     {
         return $this->bodyTemplate;
     }
-
     /**
      * Returns the tags for this DocBlock.
      *
@@ -85,7 +77,6 @@ class Description
     {
         return $this->tags;
     }
-
     /**
      * Renders this description as a string where the provided formatter will format the tags in the expected string
      * format.
@@ -95,19 +86,15 @@ class Description
         if ($this->tags === []) {
             return vsprintf($this->bodyTemplate, []);
         }
-
         if ($formatter === null) {
             $formatter = new PassthroughFormatter();
         }
-
         $tags = [];
         foreach ($this->tags as $tag) {
             $tags[] = '{' . $formatter->format($tag) . '}';
         }
-
         return vsprintf($this->bodyTemplate, $tags);
     }
-
     /**
      * Returns a plain string representation of this description.
      */

@@ -8,8 +8,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
-
-namespace Symfony\Component\Serializer\Exception;
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Exception;
 
 /**
  * UnexpectedPropertyException.
@@ -18,12 +17,9 @@ namespace Symfony\Component\Serializer\Exception;
  */
 class UnexpectedPropertyException extends \UnexpectedValueException implements ExceptionInterface
 {
-    public function __construct(
-        public readonly string $property,
-        ?\Throwable $previous = null,
-    ) {
+    public function __construct(public readonly string $property, ?\Throwable $previous = null)
+    {
         $msg = \sprintf('Property is not allowed ("%s" is unknown).', $this->property);
-
         parent::__construct($msg, 0, $previous);
     }
 }

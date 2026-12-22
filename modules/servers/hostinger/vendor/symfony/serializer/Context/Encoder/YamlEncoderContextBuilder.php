@@ -8,14 +8,12 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Context\Encoder;
 
-namespace Symfony\Component\Serializer\Context\Encoder;
-
-use Symfony\Component\Serializer\Context\ContextBuilderInterface;
-use Symfony\Component\Serializer\Context\ContextBuilderTrait;
-use Symfony\Component\Serializer\Encoder\YamlEncoder;
-use Symfony\Component\Yaml\Yaml;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Context\ContextBuilderTrait;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Encoder\YamlEncoder;
+use HostingerWhmcsVendor\Symfony\Component\Yaml\Yaml;
 /**
  * A helper providing autocompletion for available YamlEncoder options.
  *
@@ -28,7 +26,6 @@ use Symfony\Component\Yaml\Yaml;
 final class YamlEncoderContextBuilder implements ContextBuilderInterface
 {
     use ContextBuilderTrait;
-
     /**
      * Configures the threshold to switch to inline YAML.
      */
@@ -36,7 +33,6 @@ final class YamlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(YamlEncoder::YAML_INLINE, $inlineThreshold);
     }
-
     /**
      * Configures the indentation level.
      *
@@ -48,7 +44,6 @@ final class YamlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(YamlEncoder::YAML_INDENT, $indentLevel);
     }
-
     /**
      * Configures \Symfony\Component\Yaml\Dumper::dump flags bitmask.
      *
@@ -58,7 +53,6 @@ final class YamlEncoderContextBuilder implements ContextBuilderInterface
     {
         return $this->with(YamlEncoder::YAML_FLAGS, $flags);
     }
-
     /**
      * Configures whether to preserve empty objects "{}" or to convert them to null.
      */

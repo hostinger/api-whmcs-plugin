@@ -8,12 +8,10 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer;
 
-namespace Symfony\Component\Serializer\Normalizer;
-
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 /**
  * Normalizes an object implementing the {@see \DateTimeInterface} to a date string.
  * Denormalizes a date string to an instance of {@see \DateTime} or {@see \DateTimeImmutable}.
@@ -26,35 +24,20 @@ final class DateTimeNormalizer implements NormalizerInterface, DenormalizerInter
     public const TIMEZONE_KEY = 'datetime_timezone';
     public const CAST_KEY = 'datetime_cast';
     public const FORCE_TIMEZONE_KEY = 'datetime_force_timezone';
-
-    private array $defaultContext = [
-        self::FORMAT_KEY => \DateTimeInterface::RFC3339,
-        self::TIMEZONE_KEY => null,
-        self::CAST_KEY => null,
-        self::FORCE_TIMEZONE_KEY => false,
-    ];
-
-    private const SUPPORTED_TYPES = [
-        \DateTimeInterface::class => true,
-        \DateTimeImmutable::class => true,
-        \DateTime::class => true,
-    ];
-
+    private array $defaultContext = [self::FORMAT_KEY => \DateTimeInterface::RFC3339, self::TIMEZONE_KEY => null, self::CAST_KEY => null, self::FORCE_TIMEZONE_KEY => \false];
+    private const SUPPORTED_TYPES = [\DateTimeInterface::class => \true, \DateTimeImmutable::class => \true, \DateTime::class => \true];
     public function __construct(array $defaultContext = [])
     {
         $this->setDefaultContext($defaultContext);
     }
-
     public function setDefaultContext(array $defaultContext): void
     {
         $this->defaultContext = array_merge($this->defaultContext, $defaultContext);
     }
-
     public function getSupportedTypes(?string $format): array
     {
         return self::SUPPORTED_TYPES;
     }
-
     /**
      * @throws InvalidArgumentException
      */
@@ -63,49 +46,39 @@ final class DateTimeNormalizer implements NormalizerInterface, DenormalizerInter
         if (!$data instanceof \DateTimeInterface) {
             throw new InvalidArgumentException('The object must implement the "\DateTimeInterface".');
         }
-
         $dateTimeFormat = $context[self::FORMAT_KEY] ?? $this->defaultContext[self::FORMAT_KEY];
         $timezone = $this->getTimezone($context);
-
         if (null !== $timezone) {
             $data = clone $data;
             $data = $data->setTimezone($timezone);
         }
-
         $cast = $context[self::CAST_KEY] ?? $this->defaultContext[self::CAST_KEY];
         $value = $data->format($dateTimeFormat);
-
         // Before the epoch, negative whole seconds and positive fractions must be added.
         if ('float' === $cast && ('U.u' === $dateTimeFormat || 'U.v' === $dateTimeFormat) && '-' === $value[0]) {
             [$seconds, $fraction] = explode('.', $value);
-
-            return round((float) $seconds + (float) ('0.'.$fraction), \strlen($fraction));
+            return round((float) $seconds + (float) ('0.' . $fraction), \strlen($fraction));
         }
-
         return match ($cast) {
             'int' => (int) $value,
             'float' => (float) $value,
             default => $value,
         };
     }
-
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return $data instanceof \DateTimeInterface;
     }
-
     /**
      * @throws NotNormalizableValueException
      */
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): \DateTimeInterface
     {
         $dateTimeFormat = $context[self::FORMAT_KEY] ?? $this->defaultContext[self::FORMAT_KEY] ?? null;
-
         // Encoders like CSV and XML return the numbers written with the "float" cast as strings
         if (\is_string($data) && ('U.u' === $dateTimeFormat || 'U.v' === $dateTimeFormat) && 'float' === ($context[self::CAST_KEY] ?? $this->defaultContext[self::CAST_KEY]) && is_numeric($data)) {
             $data = (float) $data;
         }
-
         if (\is_int($data) || \is_float($data)) {
             switch ($dateTimeFormat) {
                 case 'U':
@@ -114,58 +87,47 @@ final class DateTimeNormalizer implements NormalizerInterface, DenormalizerInter
                 case 'U.u':
                 case 'U.v':
                     $digits = 'U.u' === $dateTimeFormat ? 6 : 3;
-                    $data = \sprintf('%.'.$digits.'F', $data);
+                    $data = \sprintf('%.' . $digits . 'F', $data);
                     // PHP reads "-1.250000" as -1 + 0.25, so -1.25 must be written "-2.750000".
                     if ('-' === $data[0] && is_numeric($data) && str_repeat('0', $digits) !== $fraction = substr($data, -$digits)) {
-                        $data = \sprintf('%.0F.%0'.$digits.'d', (float) substr($data, 0, -$digits - 1) - 1, 10 ** $digits - (int) $fraction);
+                        $data = \sprintf('%.0F.%0' . $digits . 'd', (float) substr($data, 0, -$digits - 1) - 1, 10 ** $digits - (int) $fraction);
                     }
                     break;
             }
         }
-
         if (!\is_string($data) || '' === trim($data)) {
-            throw NotNormalizableValueException::createForUnexpectedDataType('The data is either not an string, an empty string, or null; you should pass a string that can be parsed with the passed format or a valid DateTime string.', $data, ['string'], $context['deserialization_path'] ?? null, true);
+            throw NotNormalizableValueException::createForUnexpectedDataType('The data is either not an string, an empty string, or null; you should pass a string that can be parsed with the passed format or a valid DateTime string.', $data, ['string'], $context['deserialization_path'] ?? null, \true);
         }
-
         try {
             if (\DateTimeInterface::class === $type) {
                 $type = \DateTimeImmutable::class;
             }
-
             $timezone = $this->getTimezone($context);
             $dateTimeFormat = $context[self::FORMAT_KEY] ?? null;
-
             if (null !== $dateTimeFormat) {
-                if (false !== $object = $type::createFromFormat($dateTimeFormat, $data, $timezone)) {
+                if (\false !== $object = $type::createFromFormat($dateTimeFormat, $data, $timezone)) {
                     return $this->enforceTimezone($object, $context);
                 }
-
                 $dateTimeErrors = $type::getLastErrors();
-
-                throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('Parsing datetime string "%s" using format "%s" resulted in %d errors: ', $data, $dateTimeFormat, $dateTimeErrors['error_count'])."\n".implode("\n", $this->formatDateTimeErrors($dateTimeErrors['errors'])), $data, ['string'], $context['deserialization_path'] ?? null, true);
+                throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('Parsing datetime string "%s" using format "%s" resulted in %d errors: ', $data, $dateTimeFormat, $dateTimeErrors['error_count']) . "\n" . implode("\n", $this->formatDateTimeErrors($dateTimeErrors['errors'])), $data, ['string'], $context['deserialization_path'] ?? null, \true);
             }
-
             $defaultDateTimeFormat = $this->defaultContext[self::FORMAT_KEY] ?? null;
-
             if (null !== $defaultDateTimeFormat) {
-                if (false !== $object = $type::createFromFormat($defaultDateTimeFormat, $data, $timezone)) {
+                if (\false !== $object = $type::createFromFormat($defaultDateTimeFormat, $data, $timezone)) {
                     return $this->enforceTimezone($object, $context);
                 }
             }
-
             return $this->enforceTimezone(new $type($data, $timezone), $context);
         } catch (NotNormalizableValueException $e) {
             throw $e;
         } catch (\Exception|\ValueError $e) {
-            throw NotNormalizableValueException::createForUnexpectedDataType($e->getMessage(), $data, ['string'], $context['deserialization_path'] ?? null, false, $e->getCode(), $e);
+            throw NotNormalizableValueException::createForUnexpectedDataType($e->getMessage(), $data, ['string'], $context['deserialization_path'] ?? null, \false, $e->getCode(), $e);
         }
     }
-
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        return is_a($type, \DateTimeInterface::class, true);
+        return is_a($type, \DateTimeInterface::class, \true);
     }
-
     /**
      * Formats datetime errors.
      *
@@ -174,34 +136,26 @@ final class DateTimeNormalizer implements NormalizerInterface, DenormalizerInter
     private function formatDateTimeErrors(array $errors): array
     {
         $formattedErrors = [];
-
         foreach ($errors as $pos => $message) {
             $formattedErrors[] = \sprintf('at position %d: %s', $pos, $message);
         }
-
         return $formattedErrors;
     }
-
     private function getTimezone(array $context): ?\DateTimeZone
     {
         $dateTimeZone = $context[self::TIMEZONE_KEY] ?? $this->defaultContext[self::TIMEZONE_KEY];
-
         if (null === $dateTimeZone) {
             return null;
         }
-
         return $dateTimeZone instanceof \DateTimeZone ? $dateTimeZone : new \DateTimeZone($dateTimeZone);
     }
-
     private function enforceTimezone(\DateTime|\DateTimeImmutable $object, array $context): \DateTimeInterface
     {
         $timezone = $this->getTimezone($context);
         $forceTimezone = $context[self::FORCE_TIMEZONE_KEY] ?? $this->defaultContext[self::FORCE_TIMEZONE_KEY];
-
         if (null === $timezone || !$forceTimezone) {
             return $object;
         }
-
         return $object->setTimezone($timezone);
     }
 }

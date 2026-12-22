@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+declare (strict_types=1);
 /**
  * This file is part of phpDocumentor.
  *
@@ -10,23 +9,19 @@ declare(strict_types=1);
  *
  * @link      http://phpdoc.org
  */
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Tags;
 
-namespace phpDocumentor\Reflection\DocBlock\Tags;
-
-use phpDocumentor\Reflection\DocBlock\Description;
-use phpDocumentor\Reflection\DocBlock\DescriptionFactory;
-use phpDocumentor\Reflection\Types\Context as TypeContext;
-use Webmozart\Assert\Assert;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\Description;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\DocBlock\DescriptionFactory;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Context as TypeContext;
+use HostingerWhmcsVendor\Webmozart\Assert\Assert;
 use function preg_match;
-
 /**
  * Reflection class for a {@}since tag in a Docblock.
  */
 final class Since extends BaseTag
 {
     protected string $name = 'since';
-
     /**
      * PCRE regular expression matching a version vector.
      * Assumes the "x" modifier.
@@ -42,40 +37,26 @@ final class Since extends BaseTag
         # around the actual version vector.
         [^\s\:]+\:\s*\$[^\$]+\$
     )';
-
     /** @var string|null The version vector. */
     private ?string $version = null;
-
     public function __construct(?string $version = null, ?Description $description = null)
     {
         Assert::nullOrNotEmpty($version);
-
-        $this->version     = $version;
+        $this->version = $version;
         $this->description = $description;
     }
-
-    public static function create(
-        ?string $body,
-        ?DescriptionFactory $descriptionFactory = null,
-        ?TypeContext $context = null
-    ): ?self {
+    public static function create(?string $body, ?DescriptionFactory $descriptionFactory = null, ?TypeContext $context = null): ?self
+    {
         if ($body === null || $body === '') {
             return new static();
         }
-
         $matches = [];
         if (!preg_match('/^(' . self::REGEX_VECTOR . ')\s*(.+)?$/sux', $body, $matches)) {
             return null;
         }
-
         Assert::notNull($descriptionFactory);
-
-        return new static(
-            $matches[1],
-            $descriptionFactory->create($matches[2] ?? '', $context)
-        );
+        return new static($matches[1], $descriptionFactory->create($matches[2] ?? '', $context));
     }
-
     /**
      * Gets the version section of the tag.
      */
@@ -83,7 +64,6 @@ final class Since extends BaseTag
     {
         return $this->version;
     }
-
     /**
      * Returns a string representation for this tag.
      */
@@ -94,9 +74,7 @@ final class Since extends BaseTag
         } else {
             $description = '';
         }
-
         $version = (string) $this->version;
-
         return $version . ($description !== '' ? ($version !== '' ? ' ' : '') . $description : '');
     }
 }

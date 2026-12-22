@@ -8,11 +8,9 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Encoder;
 
-namespace Symfony\Component\Serializer\Encoder;
-
-use Symfony\Component\Serializer\Exception\UnexpectedValueException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\UnexpectedValueException;
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
  */
@@ -33,7 +31,6 @@ interface DecoderInterface
      * @throws UnexpectedValueException
      */
     public function decode(string $data, string $format, array $context = []): mixed;
-
     /**
      * Checks whether the deserializer can decode from given format.
      *

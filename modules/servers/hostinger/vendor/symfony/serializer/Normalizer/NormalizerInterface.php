@@ -8,14 +8,12 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+namespace HostingerWhmcsVendor\Symfony\Component\Serializer\Normalizer;
 
-namespace Symfony\Component\Serializer\Normalizer;
-
-use Symfony\Component\Serializer\Exception\CircularReferenceException;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Exception\InvalidArgumentException;
-use Symfony\Component\Serializer\Exception\LogicException;
-
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\CircularReferenceException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\ExceptionInterface;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\InvalidArgumentException;
+use HostingerWhmcsVendor\Symfony\Component\Serializer\Exception\LogicException;
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
  */
@@ -37,7 +35,6 @@ interface NormalizerInterface
      * @throws ExceptionInterface         Occurs for all the other cases of errors
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null;
-
     /**
      * Checks whether the given class is supported for normalization by this normalizer.
      *
@@ -46,7 +43,6 @@ interface NormalizerInterface
      * @param array<string, mixed> $context Context options for the normalizer
      */
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool;
-
     /**
      * Returns the types potentially supported by this normalizer.
      *

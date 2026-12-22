@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of phpDocumentor.
  *
@@ -8,36 +9,29 @@
  *  @link      http://phpdoc.org
  *
  */
+declare (strict_types=1);
+namespace HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoTypes;
 
-declare(strict_types=1);
-
-namespace phpDocumentor\Reflection\PseudoTypes;
-
-use phpDocumentor\Reflection\PseudoType;
-use phpDocumentor\Reflection\Type;
-use phpDocumentor\Reflection\Types\Float_;
-
+use HostingerWhmcsVendor\phpDocumentor\Reflection\PseudoType;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Type;
+use HostingerWhmcsVendor\phpDocumentor\Reflection\Types\Float_;
 /** @psalm-immutable */
 class FloatValue extends Float_ implements PseudoType
 {
     /** @var float */
     private $value;
-
     public function __construct(float $value)
     {
         $this->value = $value;
     }
-
     public function getValue(): float
     {
         return $this->value;
     }
-
     public function underlyingType(): Type
     {
         return new Float_();
     }
-
     public function __toString(): string
     {
         return (string) $this->value;
