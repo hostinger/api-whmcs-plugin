@@ -48,7 +48,7 @@ function hostinger_TestConnection(array $params): array
         ->setHost('https://' . $params['serverhostname']);
 
     try {
-        (new VPSVirtualMachineApi(config: $config, client: getHostingerHttpClient()))->getVirtualMachinesV1();
+        getHostingerApi(VPSVirtualMachineApi::class, $params, $config)->getVirtualMachinesV1();
 
         $success = true;
         $errorMsg = '';
@@ -107,7 +107,10 @@ function hostinger_AdminCustomButtonArray(): array
  */
 function hostinger_UsageUpdate(array $params): void
 {
-    $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+    $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
+    $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $monthStart = getHostingerMonthStart($now);
+    $needsDaily = hostingerHourlyMetricsMissMonthStart($now);
 
     $services = Capsule::table('tblhosting')
         ->where('server', $params['serverid'])
@@ -120,7 +123,12 @@ function hostinger_UsageUpdate(array $params): void
         }
 
         try {
-            $update = getHostingerUsageUpdate($apiClient, $virtualMachineId);
+            $update = getHostingerUsageUpdate(
+                $monthStart,
+                $apiClient->getMetricsV2($virtualMachineId, 'monthly')->getPoints() ?? [],
+                $apiClient->getMetricsV2($virtualMachineId, 'daily')->getPoints() ?? [],
+                $needsDaily ? ($apiClient->getMetricsV2($virtualMachineId, '6months')->getPoints() ?? []) : null,
+            );
 
             Capsule::table('tblhosting')
                 ->where('id', $service->id)
@@ -144,7 +152,7 @@ function hostinger_CreateAccount(array $params): string
         $password     = $params['password'];
         $hostname     = $params['domain'] ?: null;
 
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $response = $apiClient->purchaseNewVirtualMachineV1(
             (new VPSV1VirtualMachinePurchaseRequest())
                 ->setItemId($planPriceId)
@@ -173,7 +181,7 @@ function hostinger_CreateAccount(array $params): string
 function hostinger_SuspendAccount(array $params): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->stopVirtualMachineV1(getHostingerVirtualMachineId($params));
     } catch (Throwable $e) {
         logHostingerError(__FUNCTION__, $params, $e);
@@ -187,7 +195,7 @@ function hostinger_SuspendAccount(array $params): string
 function hostinger_UnsuspendAccount(array $params): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->startVirtualMachineV1(getHostingerVirtualMachineId($params));
     } catch (Throwable $e) {
         logHostingerError(__FUNCTION__, $params, $e);
@@ -214,24 +222,18 @@ function hostinger_TerminateAccount(array $params): string
     try {
         $config = getHostingerApiConfig($params);
 
-        $subscriptions = new BillingSubscriptionsApi(config: $config, client: getHostingerHttpClient());
-        try {
-            $subscriptions->disableAutoRenewalV1((string) $subscriptionId);
-        } catch (ApiException $e) {
-            if (!isHostingerAutoRenewalOff($subscriptions, (string) $subscriptionId)) {
-                throw $e;
-            }
-        }
+        $subscriptions = getHostingerApi(BillingSubscriptionsApi::class, $params, $config);
+        runHostingerIdempotent(
+            fn () => $subscriptions->disableAutoRenewalV1((string) $subscriptionId),
+            fn () => isHostingerAutoRenewalOff($subscriptions, (string) $subscriptionId),
+        );
 
-        $virtualMachines = new VPSVirtualMachineApi(config: $config, client: getHostingerHttpClient());
+        $virtualMachines = getHostingerApi(VPSVirtualMachineApi::class, $params, $config);
         $virtualMachineId = getHostingerVirtualMachineId($params);
-        try {
-            $virtualMachines->stopVirtualMachineV1($virtualMachineId);
-        } catch (ApiException $e) {
-            if (!isHostingerVirtualMachineStopped($virtualMachines, $virtualMachineId)) {
-                throw $e;
-            }
-        }
+        runHostingerIdempotent(
+            fn () => $virtualMachines->stopVirtualMachineV1($virtualMachineId),
+            fn () => isHostingerVirtualMachineStopped($virtualMachines, $virtualMachineId),
+        );
     } catch (Throwable $e) {
         logHostingerError(__FUNCTION__, $params, $e);
 
@@ -239,6 +241,23 @@ function hostinger_TerminateAccount(array $params): string
     }
 
     return 'success';
+}
+
+/**
+ * Runs $action; an API error from it still counts as done when $isDone()
+ * confirms the end state already holds.
+ *
+ * @throws Throwable
+ */
+function runHostingerIdempotent(callable $action, callable $isDone): void
+{
+    try {
+        $action();
+    } catch (ApiException $e) {
+        if (!$isDone()) {
+            throw $e;
+        }
+    }
 }
 
 /**
@@ -276,7 +295,7 @@ function isHostingerVirtualMachineStopped(VPSVirtualMachineApi $apiClient, int $
 function hostinger_ChangeRootPassword(array $params, string $password): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->setRootPasswordV1(
             virtualMachineId: getHostingerVirtualMachineId($params),
             vPSV1VirtualMachineRootPasswordUpdateRequest: (new VPSV1VirtualMachineRootPasswordUpdateRequest())
@@ -299,7 +318,7 @@ function hostinger_ChangeRootPassword(array $params, string $password): string
 function hostinger_ChangePanelPassword(array $params, string $password): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->setPanelPasswordV1(
             virtualMachineId: getHostingerVirtualMachineId($params),
             vPSV1VirtualMachinePanelPasswordUpdateRequest: (new VPSV1VirtualMachinePanelPasswordUpdateRequest())
@@ -317,7 +336,7 @@ function hostinger_ChangePanelPassword(array $params, string $password): string
 function hostinger_Restart(array $params): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->restartVirtualMachineV1(getHostingerVirtualMachineId($params));
     } catch (Throwable $e) {
         logHostingerError(__FUNCTION__, $params, $e);
@@ -331,7 +350,7 @@ function hostinger_Restart(array $params): string
 function hostinger_SetHostname(array $params, string $hostname): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->setHostnameV1(
             virtualMachineId: getHostingerVirtualMachineId($params),
             vPSV1VirtualMachineHostnameUpdateRequest: (new VPSV1VirtualMachineHostnameUpdateRequest())
@@ -349,7 +368,7 @@ function hostinger_SetHostname(array $params, string $hostname): string
 function hostinger_Reinstall(array $params, int $templateId, ?string $password = null, ?int $postInstallScript = null): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->recreateVirtualMachineV1(
             virtualMachineId: getHostingerVirtualMachineId($params),
             vPSV1VirtualMachineRecreateRequest: (new VPSV1VirtualMachineRecreateRequest())
@@ -369,7 +388,7 @@ function hostinger_Reinstall(array $params, int $templateId, ?string $password =
 function hostinger_SetNameservers(array $params, string $ns1, ?string $ns2 = null): string
 {
     try {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $apiClient->setNameserversV1(
             virtualMachineId: getHostingerVirtualMachineId($params),
             vPSV1VirtualMachineNameserversUpdateRequest: (new VPSV1VirtualMachineNameserversUpdateRequest())
@@ -388,7 +407,7 @@ function hostinger_SetNameservers(array $params, string $ns1, ?string $ns2 = nul
 function hostinger_BackupRestore(array $params, int $backupId): string
 {
     try {
-        $apiClient = new VPSBackupsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSBackupsApi::class, $params);
         $apiClient->restoreBackupV1(
             getHostingerVirtualMachineId($params),
             $backupId,
@@ -405,7 +424,7 @@ function hostinger_BackupRestore(array $params, int $backupId): string
 function hostinger_SnapshotCreate(array $params): string
 {
     try {
-        $apiClient = new VPSSnapshotsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSSnapshotsApi::class, $params);
         $apiClient->createSnapshotV1(getHostingerVirtualMachineId($params));
     } catch (Throwable $e) {
         logHostingerError(__FUNCTION__, $params, $e);
@@ -419,7 +438,7 @@ function hostinger_SnapshotCreate(array $params): string
 function hostinger_SnapshotRestore(array $params): string
 {
     try {
-        $apiClient = new VPSSnapshotsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSSnapshotsApi::class, $params);
         $apiClient->restoreSnapshotV1(getHostingerVirtualMachineId($params));
     } catch (Throwable $e) {
         logHostingerError(__FUNCTION__, $params, $e);
@@ -433,7 +452,7 @@ function hostinger_SnapshotRestore(array $params): string
 function hostinger_SnapshotDelete(array $params): string
 {
     try {
-        $apiClient = new VPSSnapshotsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSSnapshotsApi::class, $params);
         $apiClient->deleteSnapshotV1(getHostingerVirtualMachineId($params));
     } catch (Throwable $e) {
         logHostingerError(__FUNCTION__, $params, $e);
@@ -447,7 +466,7 @@ function hostinger_SnapshotDelete(array $params): string
 function hostinger_SetPTRRecords(array $params, int $id, string $domain): string
 {
     try {
-        $apiClient = new VPSPTRRecordsApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSPTRRecordsApi::class, $params);
         $apiClient->createPTRRecordV1(
             virtualMachineId: getHostingerVirtualMachineId($params),
             ipAddressId: $id,

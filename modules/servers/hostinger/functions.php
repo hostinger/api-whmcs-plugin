@@ -38,17 +38,25 @@ function getHostingerApiConfig(array $params): Configuration
 }
 
 /**
- * The HTTP client every API object is built with. Null, the default, lets the
- * SDK build its own; tests pass a client backed by a Guzzle MockHandler.
+ * Builds an SDK API object for the service's server, or for $config when given.
+ *
+ * @template T of object
+ * @param class-string<T> $class
+ * @return T
+ * @throws Exception
  */
-function getHostingerHttpClient(?ClientInterface $replacement = null, bool $replace = false): ?ClientInterface
+function getHostingerApi(string $class, array $params, ?Configuration $config = null): object
 {
-    static $client = null;
-    if ($replace) {
-        $client = $replacement;
-    }
+    return new $class(config: $config ?? getHostingerApiConfig($params), client: HostingerHttpClient::$client);
+}
 
-    return $client;
+/**
+ * The HTTP client API objects are built with. Null, the default, lets the SDK
+ * build its own; tests set a client backed by a Guzzle MockHandler.
+ */
+final class HostingerHttpClient
+{
+    public static ?ClientInterface $client = null;
 }
 
 function getHostingerVirtualMachineId(array $params): int
@@ -118,7 +126,7 @@ function getHostingerServerDetails(array $params, $force = false): array
     $lastUpdate = (int) getHostingerServerParameter($params, HOSTINGER_PARAMETER_LAST_UPDATE);
 
     if ($force || $actionsLock === 'locked' || time() - $lastUpdate > 5 * 60) {
-        $apiClient = new VPSVirtualMachineApi(config: getHostingerApiConfig($params), client: getHostingerHttpClient());
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
         $virtualMachine = $apiClient->getVirtualMachineDetailsV1(getHostingerVirtualMachineId($params));
 
         $dedicatedIp = $virtualMachine->getIpv4()[0]?->getAddress();
@@ -167,15 +175,15 @@ function getHostingerServerDetails(array $params, $force = false): array
 }
 
 /**
- * The last non-null value a getter returns over metric points ordered oldest first.
+ * The last non-null disk used_avg, in bytes, over points ordered oldest first.
  *
  * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $points
  */
-function getLatestHostingerMetric(array $points, callable $getValue): ?float
+function getLatestHostingerDiskUsage(array $points): ?float
 {
     foreach (array_reverse($points) as $point) {
-        $value = $getValue($point);
-        if (is_numeric($value)) {
+        $value = $point->getDisk()?->getUsedAvg();
+        if ($value !== null) {
             return (float) $value;
         }
     }
@@ -206,46 +214,53 @@ function sumHostingerBandwidth(array $points, int $from, int $to = PHP_INT_MAX):
 }
 
 /**
- * Builds the tblhosting usage columns, in MB, for one virtual machine:
- * bandwidth used since 00:00 UTC on the 1st of this month (the API reports
- * per-interval deltas, and the Hostinger quota resets on the 1st) and the
- * latest disk usage. A metric the API didn't return leaves its stored usage
- * untouched instead of zeroing it.
- *
- * @throws Throwable
+ * 00:00 UTC on the 1st of $now's month, when the Hostinger bandwidth quota resets.
  */
-function getHostingerUsageUpdate(VPSVirtualMachineApi $apiClient, int $virtualMachineId, ?DateTimeImmutable $now = null): array
+function getHostingerMonthStart(DateTimeImmutable $now): int
 {
-    $now ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
-    $monthStart = $now->setTimezone(new DateTimeZone('UTC'))->modify('first day of this month midnight')->getTimestamp();
+    return $now->setTimezone(new DateTimeZone('UTC'))->modify('first day of this month midnight')->getTimestamp();
+}
 
-    $update = ['lastupdate' => Capsule::raw('now()')];
+/**
+ * Whether the 30-day window of the API's hourly (monthly) metrics starts after
+ * the 1st, as it does on the 31st, so daily points must fill the gap.
+ */
+function hostingerHourlyMetricsMissMonthStart(DateTimeImmutable $now): bool
+{
+    return $now->getTimestamp() - HOSTINGER_HOURLY_METRICS_WINDOW > getHostingerMonthStart($now);
+}
 
-    $hourly = $apiClient->getMetricsV2($virtualMachineId, 'monthly')->getPoints() ?? [];
+/**
+ * Builds the tblhosting usage columns, in MB, from v2 metric points: bandwidth
+ * used since $monthStart (the API reports per-interval deltas) and the latest
+ * disk usage. $daily fills the days before the first whole day of $hourly
+ * when the hourly window misses the start of the month. A metric the API
+ * didn't return leaves its stored usage untouched instead of zeroing it.
+ *
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $hourly
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[] $recent
+ * @param VPSV2MetricsUsageMetricsResourcePointsInner[]|null $daily
+ */
+function getHostingerUsageUpdate(int $monthStart, array $hourly, array $recent, ?array $daily = null): array
+{
     $bandwidth = sumHostingerBandwidth($hourly, $monthStart);
 
-    // The hourly window covers 30 days, so on the 31st the start of the month
-    // falls before its first point. Daily points cover what it misses: every
-    // day from the 1st up to the first whole day of hourly points.
     $firstHourly = ($hourly[0] ?? null)?->getTimestamp();
-    if ($firstHourly !== null && $monthStart < $firstHourly) {
+    if ($daily !== null && $firstHourly !== null && $monthStart < $firstHourly) {
         $cutoff = (int) (ceil($firstHourly / 86400) * 86400);
-        $daily = $apiClient->getMetricsV2($virtualMachineId, '6months')->getPoints() ?? [];
         $earlier = sumHostingerBandwidth($daily, $monthStart, $cutoff);
         if ($earlier !== null) {
             $bandwidth = $earlier + (sumHostingerBandwidth($hourly, $cutoff) ?? 0);
         }
     }
 
+    $update = ['lastupdate' => Capsule::raw('now()')];
+
     if ($bandwidth !== null) {
         $update['bwusage'] = $bandwidth / 1024 / 1024;
     }
 
-    $recent = $apiClient->getMetricsV2($virtualMachineId, 'daily')->getPoints() ?? [];
-    $diskUsage = getLatestHostingerMetric(
-        $recent,
-        fn (VPSV2MetricsUsageMetricsResourcePointsInner $point) => $point->getDisk()?->getUsedAvg(),
-    );
+    $diskUsage = getLatestHostingerDiskUsage($recent);
     if ($diskUsage !== null) {
         $update['diskusage'] = $diskUsage / 1024 / 1024;
     }

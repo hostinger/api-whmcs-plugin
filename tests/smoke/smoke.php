@@ -58,7 +58,7 @@ function check(string $name, array $exchanges, callable $call, callable $assert)
     ));
     $stack = HandlerStack::create($mock);
     $stack->push(Middleware::history($history));
-    getHostingerHttpClient(new Client(['handler' => $stack]), true);
+    HostingerHttpClient::$client = new Client(['handler' => $stack]);
     $GLOBALS['moduleLog'] = [];
 
     try {
@@ -189,6 +189,18 @@ function metrics(string $period, array $points): array
     return ['period' => $period, 'resolution' => '1h', 'points' => $points];
 }
 
+/**
+ * Metric points as the SDK deserializes them from an API response.
+ *
+ * @return Hostinger\Model\VPSV2MetricsUsageMetricsResourcePointsInner[]
+ */
+function points(array $points): array
+{
+    return Hostinger\ObjectSerializer::getSerializer()
+        ->deserialize(json_encode(metrics('monthly', $points)), Hostinger\Model\VPSV2MetricsUsageMetricsResource::class, 'json')
+        ->getPoints();
+}
+
 $vmPath = '/api/vps/v1/virtual-machines/1001';
 $error = ['message' => 'Something is wrong', 'correlation_id' => 'abc'];
 $mb = 1024 * 1024;
@@ -265,54 +277,59 @@ check('Terminate fails while the VM keeps running', [
 ], fn () => hostinger_TerminateAccount(params()), fn ($r) => $r === 'Something is wrong' ?: var_export($r, true));
 
 // Usage update cron
-$now = new DateTimeImmutable('2026-12-22 06:00:00', new DateTimeZone('UTC'));
-$monthStart = (new DateTimeImmutable('2026-12-01 00:00:00', new DateTimeZone('UTC')))->getTimestamp();
-Capsule::$tables['tblhosting'] = [
-    (object) ['id' => 7, 'server' => 1, 'subscriptionid' => '1001', 'bwusage' => 5, 'diskusage' => 5],
-    (object) ['id' => 8, 'server' => 1, 'subscriptionid' => '', 'bwusage' => 5, 'diskusage' => 5],
-    (object) ['id' => 9, 'server' => 1, 'subscriptionid' => '1002', 'bwusage' => 5, 'diskusage' => 5],
-];
+$utc = new DateTimeZone('UTC');
+$monthStart = (new DateTimeImmutable('2026-12-01 00:00:00', $utc))->getTimestamp();
 
-check('Usage update: bandwidth since the 1st, latest disk', [
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('monthly', [
+check('Usage: month start and when daily points are needed', [], fn () => [
+    getHostingerMonthStart(new DateTimeImmutable('2026-12-22 06:00:00', new DateTimeZone('Asia/Tokyo'))),
+    hostingerHourlyMetricsMissMonthStart(new DateTimeImmutable('2026-12-30 23:59:00', $utc)),
+    hostingerHourlyMetricsMissMonthStart(new DateTimeImmutable('2026-12-31 00:01:00', $utc)),
+    hostingerHourlyMetricsMissMonthStart(new DateTimeImmutable('2027-02-28 23:59:00', $utc)),
+], fn ($r) => $r === [$monthStart, false, true, false] ?: json_encode($r));
+
+check('Usage: bandwidth since the 1st, latest disk', [], fn () => getHostingerUsageUpdate(
+    $monthStart,
+    points([
         point($monthStart - 7200, 100 * $mb),
         point($monthStart - 3600, 100 * $mb),
         point($monthStart, 3 * $mb),
         point($monthStart + 3600, 5 * $mb),
         point($monthStart + 7200, null),
-    ])],
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('daily', [
+    ]),
+    points([
         point($monthStart + 3600, null, 2048 * $mb),
         point($monthStart + 3900, null, 3072 * $mb),
         point($monthStart + 4200, null),
-    ])],
-], fn () => getHostingerUsageUpdate(new Hostinger\Api\VPSVirtualMachineApi(getHostingerApiConfig(params()), getHostingerHttpClient()), 1001, $now),
-    fn ($r) => ($r['bwusage'] ?? null) === 8.0 && ($r['diskusage'] ?? null) === 3072.0 ?: json_encode($r));
+    ]),
+), fn ($r) => ($r['bwusage'] ?? null) === 8.0 && ($r['diskusage'] ?? null) === 3072.0 ?: json_encode($r));
 
-$the31st = new DateTimeImmutable('2026-12-31 15:30:00', new DateTimeZone('UTC'));
 $firstHourly = $monthStart + 15 * 3600;
-check('Usage update on the 31st adds daily points before the hourly window', [
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('monthly', [
-        point($firstHourly, 1 * $mb),
-        point($monthStart + 86400, 10 * $mb),
-    ])],
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('6months', [
-        point($monthStart - 86400, 500 * $mb),
-        point($monthStart, 7 * $mb),
-        point($monthStart + 86400, 10 * $mb),
-    ])],
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('daily', [])],
-], fn () => getHostingerUsageUpdate(new Hostinger\Api\VPSVirtualMachineApi(getHostingerApiConfig(params()), getHostingerHttpClient()), 1001, $the31st),
-    fn ($r) => ($r['bwusage'] ?? null) === 17.0 && !array_key_exists('diskusage', $r) ?: json_encode($r));
+check('Usage on the 31st: daily points fill the days before the hourly window', [], fn () => getHostingerUsageUpdate(
+    $monthStart,
+    points([point($firstHourly, 1 * $mb), point($monthStart + 86400, 10 * $mb)]),
+    [],
+    points([point($monthStart - 86400, 500 * $mb), point($monthStart, 7 * $mb), point($monthStart + 86400, 10 * $mb)]),
+), fn ($r) => ($r['bwusage'] ?? null) === 17.0 && !array_key_exists('diskusage', $r) ?: json_encode($r));
 
-check('Usage update cron: one update per service, a failing VM is skipped', [
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('monthly', [
-        point((new DateTimeImmutable('first day of this month midnight', new DateTimeZone('UTC')))->getTimestamp() - 3600, 100 * $mb),
-        point(time() - 60, 4 * $mb),
-    ])],
-    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('daily', [point(time() - 60, null, 1024 * $mb)])],
-    ['GET', '/api/vps/v2/virtual-machines/1002/metrics', 500, $error],
-], function () {
+check('Usage with no points leaves stored values alone', [], fn () => getHostingerUsageUpdate($monthStart, [], [], []),
+    fn ($r) => array_keys($r) === ['lastupdate'] ?: json_encode($r));
+
+$realNow = new DateTimeImmutable('now', $utc);
+$realMonthStart = getHostingerMonthStart($realNow);
+$cronExchanges = [
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('monthly', [point($realMonthStart - 3600, 100 * $mb), point($realMonthStart, 4 * $mb)])],
+    ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('daily', [point($realMonthStart, null, 1024 * $mb)])],
+];
+if (hostingerHourlyMetricsMissMonthStart($realNow)) {
+    $cronExchanges[] = ['GET', '/api/vps/v2/virtual-machines/1001/metrics', 200, metrics('6months', [])];
+}
+$cronExchanges[] = ['GET', '/api/vps/v2/virtual-machines/1002/metrics', 500, $error];
+Capsule::$tables['tblhosting'] = [
+    (object) ['id' => 7, 'server' => 1, 'subscriptionid' => '1001', 'bwusage' => 5, 'diskusage' => 5],
+    (object) ['id' => 8, 'server' => 1, 'subscriptionid' => '', 'bwusage' => 5, 'diskusage' => 5],
+    (object) ['id' => 9, 'server' => 1, 'subscriptionid' => '1002', 'bwusage' => 5, 'diskusage' => 5],
+];
+check('Usage update cron: one update per service, a failing VM is skipped', $cronExchanges, function () {
     hostinger_UsageUpdate(params());
 
     return Capsule::$tables['tblhosting'];
