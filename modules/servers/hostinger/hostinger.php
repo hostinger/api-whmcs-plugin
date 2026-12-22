@@ -44,11 +44,12 @@ function hostinger_MetaData(): array
 
 function hostinger_TestConnection(array $params): array
 {
-    $config = Configuration::getDefaultConfiguration()
-        ->setAccessToken($params['serverpassword'])
-        ->setHost('https://' . $params['serverhostname']);
-
     try {
+        assertHostingerVendorInstalled();
+        $config = Configuration::getDefaultConfiguration()
+            ->setAccessToken($params['serverpassword'])
+            ->setHost('https://' . $params['serverhostname']);
+
         getHostingerApi(VPSVirtualMachineApi::class, $params, $config)->getVirtualMachinesV1();
 
         $success = true;
@@ -108,7 +109,13 @@ function hostinger_AdminCustomButtonArray(): array
  */
 function hostinger_UsageUpdate(array $params): void
 {
-    $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
+    try {
+        $apiClient = getHostingerApi(VPSVirtualMachineApi::class, $params);
+    } catch (Throwable $e) {
+        logHostingerError(__FUNCTION__, $params, $e);
+
+        return;
+    }
     $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
     $services = Capsule::table('tblhosting')

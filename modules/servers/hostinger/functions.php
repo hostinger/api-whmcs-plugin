@@ -14,17 +14,38 @@ use Hostinger\Model\VPSV2MetricsUsageMetricsResourcePointsInner;
 use WHMCS\Database\Capsule;
 use WHMCS\Service\Status;
 
-require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/include/constants.php';
+// Without vendor/ every API call fails with HOSTINGER_MISSING_VENDOR_ERROR
+// (see getHostingerApi()) instead of a fatal error on every WHMCS page.
+if (isHostingerVendorInstalled()) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
 require_once __DIR__ . '/include/adminarea.php';
 require_once __DIR__ . '/include/clientarea.php';
 require_once __DIR__ . '/include/loaders.php';
+
+function isHostingerVendorInstalled(): bool
+{
+    return is_file(__DIR__ . '/vendor/autoload.php');
+}
+
+/**
+ * @throws RuntimeException when vendor/ is missing
+ */
+function assertHostingerVendorInstalled(): void
+{
+    if (!isHostingerVendorInstalled()) {
+        throw new RuntimeException(HOSTINGER_MISSING_VENDOR_ERROR);
+    }
+}
 
 /**
  * @throws Exception
  */
 function getHostingerApiConfig(array $params): Configuration
 {
+    assertHostingerVendorInstalled();
+
     $server = Capsule::table('tblservers')->find($params['serverid']);
     if (!$server) {
         throw new Exception('Server credentials not found');
@@ -47,6 +68,8 @@ function getHostingerApiConfig(array $params): Configuration
  */
 function getHostingerApi(string $class, array $params, ?Configuration $config = null): object
 {
+    assertHostingerVendorInstalled();
+
     return new $class(config: $config ?? getHostingerApiConfig($params), client: HostingerHttpClient::$client);
 }
 
