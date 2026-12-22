@@ -1,11 +1,16 @@
 <?php
 
 /**
- * Loads the module's vendor/autoload.php and an Illuminate Container install
- * in the order given, then uses the container and the module's SDK, the way a
- * WHMCS request does. Fails on any fatal error or uncaught exception.
+ * Loads the module's prefixed vendor/ next to a WHMCS vendor tree the way a
+ * WHMCS request does, then makes a real SDK call and uses WHMCS's own
+ * libraries. Fails on any fatal error or uncaught exception.
+ * (build/build-vendor.sh checks every class in vendor/ is prefixed.)
  *
- * Run: php tests/load-order/check.php <illuminate-dir> <module-first|illuminate-first>
+ * <whmcs-dir> holds vendor/autoload.php: a stand-in from this folder
+ * (whmcs-8.13, whmcs-9.1) or an unpacked WHMCS installation.
+ * whmcs-first is what WHMCS does: its autoloader and container come first.
+ *
+ * Run: php tests/load-order/check.php <whmcs-dir> <whmcs-first|module-first>
  */
 
 declare(strict_types=1);
@@ -14,35 +19,85 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-[$script, $illuminateDir, $order] = $argv + [null, null, null];
-if (!$illuminateDir || !in_array($order, ['module-first', 'illuminate-first'], true)) {
-    fwrite(STDERR, "usage: php {$script} <illuminate-dir> <module-first|illuminate-first>\n");
+[$script, $whmcsDir, $order] = $argv + [null, null, null];
+if (!$whmcsDir || !in_array($order, ['whmcs-first', 'module-first'], true)) {
+    fwrite(STDERR, "usage: php {$script} <whmcs-dir> <whmcs-first|module-first>\n");
     exit(2);
 }
 
-// Illuminate 7.28 itself raises PHP 8.1 return-type deprecations; WHMCS ships it that way.
+// WHMCS's bundled Illuminate 7.28 raises PHP 8.1 return-type deprecations itself.
 error_reporting(E_ALL & ~E_DEPRECATED);
 
-$moduleAutoload = __DIR__ . '/../../modules/servers/hostinger/vendor/autoload.php';
-$illuminateAutoload = rtrim($illuminateDir, '/') . '/vendor/autoload.php';
+$moduleVendor = realpath(__DIR__ . '/../../modules/servers/hostinger/vendor');
+$whmcsAutoload = rtrim($whmcsDir, '/') . '/vendor/autoload.php';
 
-foreach ($order === 'module-first' ? [$moduleAutoload, $illuminateAutoload] : [$illuminateAutoload, $moduleAutoload] as $autoload) {
+function fail(string $message): never
+{
+    fwrite(STDERR, "{$message}\n");
+    exit(1);
+}
+
+// A warning or notice would land in WHMCS pages and JSON responses.
+set_error_handler(static function (int $level, string $message, string $file, int $line): bool {
+    fail("PHP warning or notice: {$message} at {$file}:{$line}");
+}, E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+
+/**
+ * What WHMCS does before it loads a module: boot its container, which loads
+ * its own Psr\Container interface, and use its own Guzzle.
+ */
+function bootWhmcs(string $autoload): void
+{
     require $autoload;
+
+    $container = new Illuminate\Container\Container();
+    $container->instance('greeting', 'hello');
+    if ($container->get('greeting') !== 'hello' || !$container->has('greeting')) {
+        fail("WHMCS's container does not resolve");
+    }
+
+    // The 8.13 stand-in has no Guzzle: the one WHMCS 8.13 ships has advisories.
+    if (class_exists(GuzzleHttp\Client::class)) {
+        new GuzzleHttp\Client();
+    }
 }
 
-$container = new Illuminate\Container\Container();
-$container->singleton('greeting', fn () => 'hello');
-if (!$container instanceof Psr\Container\ContainerInterface || $container->get('greeting') !== 'hello' || !$container->has('greeting')) {
-    fwrite(STDERR, "container does not resolve through the PSR-11 interface\n");
-    exit(1);
+if ($order === 'whmcs-first') {
+    bootWhmcs($whmcsAutoload);
+    require $moduleVendor . '/autoload.php';
+} else {
+    require $moduleVendor . '/autoload.php';
+    bootWhmcs($whmcsAutoload);
 }
 
-$api = new Hostinger\Api\VPSVirtualMachineApi(Hostinger\Configuration::getDefaultConfiguration());
-$vm = Hostinger\ObjectSerializer::getSerializer()->deserialize('{"id":1,"state":"running"}', Hostinger\Model\VPSV1VirtualMachineVirtualMachineResource::class, 'json');
-if ($vm->getState() !== 'running') {
-    fwrite(STDERR, "SDK serializer failed after loading the container\n");
-    exit(1);
+// WHMCS code that asks Composer for package versions after the module loaded.
+if (!class_exists(Composer\InstalledVersions::class) || !Composer\InstalledVersions::isInstalled('symfony/serializer')) {
+    fail('Composer\\InstalledVersions does not load or does not list the module packages');
 }
 
-$psr = (new ReflectionClass(Psr\Container\ContainerInterface::class))->getFileName();
-printf("ok   %s, %s, %s loaded from %s\n", basename($illuminateDir), $order, Composer\InstalledVersions::getPrettyVersion('illuminate/container') ?? 'container', $psr);
+// A real SDK call: prefixed Guzzle, then the SDK's serializer on the response.
+$mock = new HostingerWhmcsVendor\GuzzleHttp\Handler\MockHandler([
+    new HostingerWhmcsVendor\GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], json_encode([
+        ['id' => 11, 'name' => 'nl-srv', 'location' => 'nl', 'city' => 'Amsterdam', 'continent' => 'Europe'],
+    ])),
+]);
+$client = new HostingerWhmcsVendor\GuzzleHttp\Client(['handler' => HostingerWhmcsVendor\GuzzleHttp\HandlerStack::create($mock)]);
+$api = new Hostinger\Api\VPSDataCentersApi(Hostinger\Configuration::getDefaultConfiguration()->setAccessToken('token'), $client);
+$dataCenters = $api->getDataCenterListV1();
+if (($dataCenters[0] ?? null)?->getCity() !== 'Amsterdam') {
+    fail('the SDK call did not deserialize its response');
+}
+
+// WHMCS's PSR-7 code keeps working after the module loads: real Laminas
+// Diactoros, or the 8.13 stand-in's look-alike of it.
+$responseClass = class_exists(Laminas\Diactoros\Response::class) ? Laminas\Diactoros\Response::class : LoadOrderFixture\Diactoros\Response::class;
+$response = (new $responseClass())->withStatus(201)->withHeader('X-Test', 'yes');
+if ($response->getStatusCode() !== 201 || $response->getHeaderLine('X-Test') !== 'yes') {
+    fail("WHMCS's PSR-7 response misbehaves");
+}
+Webmozart\Assert\Assert::stringNotEmpty('whmcs');
+if ((string) Symfony\Component\String\u('LoadOrder')->snake() !== 'load_order') {
+    fail("WHMCS's symfony/string misbehaves");
+}
+
+printf("ok   %s, %s, PHP %s\n", basename(rtrim($whmcsDir, '/')), $order, PHP_VERSION);

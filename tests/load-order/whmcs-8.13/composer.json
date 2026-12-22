@@ -1,0 +1,23 @@
+{
+  "name": "hostinger/whmcs-module-load-order-whmcs-8-13",
+  "description": "Stands in for the WHMCS 8.13 vendor tree: Illuminate Container 7.28 with psr/container 1.0.0, psr/http-message 1.0.1, webmozart/assert 1.11 and symfony/string 5.4, plus a response with the exact signatures of the Laminas Diactoros 2.3 it ships (that release, like its Guzzle 7.0.1, has security advisories, and Guzzle 7 needs psr/http-message 1.1+), for tests/load-order/check.php. 7.28 declares php ^7.2.5, so the platform PHP version is set to one it accepts; WHMCS ships it on PHP 8.",
+  "type": "project",
+  "require": {
+    "illuminate/container": "7.28.*",
+    "psr/http-message": "1.0.1",
+    "webmozart/assert": "1.11.0",
+    "symfony/string": "5.4.*",
+    "psr/container": "1.0.0"
+  },
+  "config": {
+    "platform": {
+      "php": "7.4.33"
+    }
+  },
+  "license": "MIT",
+  "autoload": {
+    "classmap": [
+      "diactoros-style.php"
+    ]
+  }
+}
