@@ -65,5 +65,7 @@ php -r '
     }
 ' "$work/build/vendor/composer/autoload_classmap.php"
 
+php "$root/build/check-scoped-strings.php" "$work/build/vendor"
+
 rm -rf "$module/vendor"
 mv "$work/build/vendor" "$module/vendor"

@@ -43,10 +43,10 @@ $failures = [];
 $passed = 0;
 
 /**
- * Queues responses, runs $call, and checks each request's method, path and
- * query string.
+ * Queues responses, runs $call, and checks each request's method, path,
+ * query string and exact JSON body (none when the exchange gives no body).
  *
- * @param array<int, array{0: string, 1: string, 2: int, 3: mixed}> $exchanges [method, path, status, body]
+ * @param array<int, array{0: string, 1: string, 2: int, 3: mixed, 4?: array}> $exchanges [method, path, status, response body, request body]
  */
 function check(string $name, array $exchanges, callable $call, callable $assert): void
 {
@@ -77,6 +77,11 @@ function check(string $name, array $exchanges, callable $call, callable $assert)
             if ($request->getMethod() !== $method || $sent !== $path) {
                 $problems[] = "expected {$method} {$path}, sent {$request->getMethod()} {$sent}";
             }
+            $sentBody = (string) $request->getBody();
+            $expectedBody = $exchanges[$i][4] ?? null;
+            if ($expectedBody === null ? $sentBody !== '' : json_decode($sentBody, true) !== $expectedBody) {
+                $problems[] = "request {$i} body: expected " . json_encode($expectedBody) . ", sent {$sentBody}";
+            }
             if ($request->getHeaderLine('Authorization') !== 'Bearer test-api-token') {
                 $problems[] = "request {$i} sent without the API token";
             }
@@ -100,6 +105,19 @@ function check(string $name, array $exchanges, callable $call, callable $assert)
         $passed++;
         echo "ok   {$name}\n";
     }
+}
+
+/**
+ * The snake_case fields of vm() were read back into the service properties.
+ */
+function expectSnakeCaseFieldsRead(Service $model, string $actionsLock = 'unlocked'): bool
+{
+    $properties = $model->serviceProperties;
+
+    return $properties->get(HOSTINGER_PARAMETER_SUBSCRIPTION_ID) === 'sub-1001'
+        && $properties->get(HOSTINGER_PARAMETER_DATA_CENTER_ID) === 11
+        && $properties->get(HOSTINGER_PARAMETER_ACTIONS_LOCK) === $actionsLock
+        && $properties->get(HOSTINGER_PARAMETER_TEMPLATE_ID) === '1002|Ubuntu 24.04';
 }
 
 function expectSuccess(mixed $result): bool|string
@@ -240,11 +258,12 @@ $created['model']->subscriptionid = null;
 check('Create', [['POST', '/api/vps/v1/virtual-machines', 200, [
     'order' => ['id' => 1, 'subscription_id' => 'sub-1001', 'status' => 'completed', 'currency' => 'USD', 'subtotal' => 999, 'total' => 999, 'billing_address' => null, 'created_at' => '2026-12-22T10:00:00Z', 'updated_at' => '2026-12-22T10:00:00Z'],
     'virtual_machine' => vm(['state' => 'initial']),
-]]],
+], ['item_id' => 'hostingercom-vps-kvm2-usd-1m', 'setup' => ['template_id' => 1002, 'data_center_id' => 11, 'password' => 'service-password', 'hostname' => 'vps.example.com']]]],
     fn () => hostinger_CreateAccount($created),
     fn ($r) => expectSuccess($r) === true && $created['model']->subscriptionid === 1001
-        && $created['model']->serviceProperties->get(HOSTINGER_PARAMETER_DATA_CENTER_ID) === 11
-        ?: 'returned ' . var_export($r, true) . ', subscriptionid ' . var_export($created['model']->subscriptionid, true));
+        && $created['model']->customfields[HOSTINGER_PARAMETER_SUBSCRIPTION_ID] === 'sub-1001'
+        && expectSnakeCaseFieldsRead($created['model'])
+        ?: 'returned ' . var_export($r, true) . ', subscriptionid ' . var_export($created['model']->subscriptionid, true) . ', properties ' . json_encode($created['model']->serviceProperties));
 
 check('Create refuses a second VM', [],
     fn () => hostinger_CreateAccount(params()),
@@ -380,18 +399,20 @@ check('Usage update cron: one update per service, a failing VM is skipped', $cro
 });
 
 // Admin and client area actions
-check('Update server details', [['GET', $vmPath, 200, vm()]],
-    fn () => hostinger_UpdateServerDetails(params()), 'expectSuccess');
-check('Root password', [['PUT', "{$vmPath}/root-password", 200, action('set_root_password')]],
+$details = params();
+check('Update server details', [['GET', $vmPath, 200, vm(['actions_lock' => 'locked'])]],
+    fn () => hostinger_UpdateServerDetails($details),
+    fn ($r) => expectSuccess($r) === true && expectSnakeCaseFieldsRead($details['model'], 'locked') ?: 'returned ' . var_export($r, true) . ', properties ' . json_encode($details['model']->serviceProperties));
+check('Root password', [['PUT', "{$vmPath}/root-password", 200, action('set_root_password'), ['password' => 'n3w-Passw0rd!']]],
     fn () => hostinger_ChangeRootPassword(params(), 'n3w-Passw0rd!'), 'expectSuccess');
-check('Panel password', [['PUT', "{$vmPath}/panel-password", 200, action('set_panel_password')]],
+check('Panel password', [['PUT', "{$vmPath}/panel-password", 200, action('set_panel_password'), ['password' => 'n3w-Passw0rd!']]],
     fn () => hostinger_ChangePanelPassword(params(), 'n3w-Passw0rd!'), 'expectSuccess');
 check('Restart', [['POST', "{$vmPath}/restart", 200, action('restart')]], fn () => hostinger_Restart(params()), 'expectSuccess');
-check('Hostname', [['PUT', "{$vmPath}/hostname", 200, action('set_hostname')]],
+check('Hostname', [['PUT', "{$vmPath}/hostname", 200, action('set_hostname'), ['hostname' => 'new.example.com']]],
     fn () => hostinger_SetHostname(params(), 'new.example.com'), 'expectSuccess');
-check('Reinstall', [['POST', "{$vmPath}/recreate", 200, action('recreate')]],
+check('Reinstall', [['POST', "{$vmPath}/recreate", 200, action('recreate'), ['template_id' => 1002, 'password' => 'n3w-Passw0rd!']]],
     fn () => hostinger_Reinstall(params(), 1002, 'n3w-Passw0rd!'), 'expectSuccess');
-check('Nameservers', [['PUT', "{$vmPath}/nameservers", 200, action('set_nameservers')]],
+check('Nameservers', [['PUT', "{$vmPath}/nameservers", 200, action('set_nameservers'), ['ns1' => '1.1.1.1', 'ns2' => '8.8.8.8']]],
     fn () => hostinger_SetNameservers(params(), '1.1.1.1', '8.8.8.8'), 'expectSuccess');
 check('Backups list', [['GET', "{$vmPath}/backups", 200, ['data' => [['id' => 3001, 'size' => 1, 'restore_time' => 60, 'location' => 'nl', 'created_at' => '2026-12-21T00:00:00Z']], 'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1]]]],
     fn () => hostinger_BackupsLoader(params()),
@@ -409,7 +430,7 @@ check('Actions list', [['GET', "{$vmPath}/actions", 200, ['data' => [action('res
 check('IP addresses', [['GET', $vmPath, 200, vm()]],
     fn () => hostinger_IPAddressLoader(params()),
     fn ($r) => $r === [51 => '203.0.113.10', 52 => '203.0.113.11', 61 => '2001:db8::1'] ?: json_encode($r));
-check('PTR record', [['POST', "{$vmPath}/ptr/51", 200, action('create_ptr')]],
+check('PTR record', [['POST', "{$vmPath}/ptr/51", 200, action('create_ptr'), ['domain' => 'vps.example.com']]],
     fn () => hostinger_SetPTRRecords(params(), 51, 'vps.example.com'), 'expectSuccess');
 
 $_REQUEST['act'] = 'Backups';

@@ -20,8 +20,46 @@ $globals = Finder::create()->files()->in('vendor')->path([
 ]);
 $globalFiles = array_map(static fn (SplFileInfo $file) => (string) $file->getRealPath(), iterator_to_array($globals, false));
 
+// php-scoper takes these strings for global or class names and prefixes them,
+// which breaks them: the serializer's name converters turned itemId into
+// "itemhostingerwhmcsvendor\_d" in every request body. Each is put back to the
+// source literal; the build fails if one is no longer found.
+// build/check-scoped-strings.php catches any new one.
+$bs = '\\';
+$restore = [
+    'symfony/serializer/NameConverter/CamelCaseToSnakeCaseNameConverter.php' => ['_' => "_{$bs}{$bs}0"],
+    'symfony/serializer/NameConverter/SnakeCaseToCamelCaseNameConverter.php' => ['_' => "_{$bs}{$bs}0"],
+    'symfony/string/Inflector/FrenchInflector.php' => [
+        "mes{$bs}2s" => "mes{$bs}2s",
+        "Mes{$bs}2s" => "Mes{$bs}2s",
+        "ma{$bs}1" => "ma{$bs}1",
+        "Ma{$bs}1" => "Ma{$bs}1",
+        "mon{$bs}1" => "mon{$bs}1",
+        "Mon{$bs}1" => "Mon{$bs}1",
+    ],
+    'guzzlehttp/guzzle/src/Handler/CurlFactory.php' => ['CURLOPT_SEEKFUNCTION' => 'CURLOPT_SEEKFUNCTION'],
+    'symfony/string/AbstractUnicodeString.php' => ['Normalizer::NFKC_CF' => 'Normalizer::NFKC_CF'],
+];
+$restoreStrings = static function (string $filePath, string $prefix, string $contents) use ($restore, $bs): string {
+    foreach ($restore as $file => $literals) {
+        if (!str_ends_with($filePath, "/vendor/{$file}")) {
+            continue;
+        }
+        foreach ($literals as $scoped => $original) {
+            $search = "'{$prefix}{$bs}{$scoped}'";
+            if (!str_contains($contents, $search)) {
+                throw new RuntimeException("expected {$search} in {$file}: update build/scoper.inc.php");
+            }
+            $contents = str_replace($search, "'{$original}'", $contents);
+        }
+    }
+
+    return $contents;
+};
+
 return [
     'prefix' => 'HostingerWhmcsVendor',
+    'patchers' => [$restoreStrings],
     'finders' => [
         Finder::create()
             ->files()
