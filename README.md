@@ -83,6 +83,14 @@ We welcome contributions! Please:
 2. Create a feature branch
 3. Submit a pull request with clear description
 
+`modules/servers/hostinger/vendor/` is committed and shipped. After changing `composer.json`, update the lock with `composer update`, then rebuild it from scratch in that folder, never editing files in it:
+
+```sh
+rm -rf vendor && GIT_DIR=/nonexistent COMPOSER_ROOT_VERSION=dev-main composer install --no-dev --prefer-dist --optimize-autoloader
+```
+
+`GIT_DIR` and `COMPOSER_ROOT_VERSION` keep the current commit out of `vendor/composer/installed.php`, so CI can check the committed `vendor/` matches `composer.lock`.
+
 ## 📄 License
 
 This module is provided under the MIT license. See [LICENSE](https://github.com/hostinger/api-whmcs-plugin/blob/main/LICENSE) file for details.
