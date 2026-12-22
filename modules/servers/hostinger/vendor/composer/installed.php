@@ -3,7 +3,7 @@
         'name' => 'hostinger/hostinger-whmcs-module',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'ef5ba9ad60df45256f38483411d783b8b527caee',
+        'reference' => '9fbb73eead417a038af2ce599b4f52b73355ea5f',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -58,7 +58,7 @@
         'hostinger/hostinger-whmcs-module' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'ef5ba9ad60df45256f38483411d783b8b527caee',
+            'reference' => '9fbb73eead417a038af2ce599b4f52b73355ea5f',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

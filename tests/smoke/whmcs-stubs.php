@@ -27,6 +27,7 @@ namespace WHMCS\Database {
     final class Query
     {
         private array $wheres = [];
+        private array $whereIns = [];
 
         public function __construct(private string $table)
         {
@@ -35,6 +36,13 @@ namespace WHMCS\Database {
         public function where(string $column, mixed $value): self
         {
             $this->wheres[$column] = $value;
+
+            return $this;
+        }
+
+        public function whereIn(string $column, array $values): self
+        {
+            $this->whereIns[$column] = array_map('strval', $values);
 
             return $this;
         }
@@ -71,6 +79,11 @@ namespace WHMCS\Database {
         {
             foreach ($this->wheres as $column => $value) {
                 if ((string) ($row->{$column} ?? '') !== (string) $value) {
+                    return false;
+                }
+            }
+            foreach ($this->whereIns as $column => $values) {
+                if (!in_array((string) ($row->{$column} ?? ''), $values, true)) {
                     return false;
                 }
             }

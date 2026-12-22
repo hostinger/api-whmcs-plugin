@@ -24,6 +24,7 @@ use Hostinger\Model\VPSV1VirtualMachineSetupRequest;
 use Hostinger\Model\VPSV1VirtualMachineVirtualMachineResource;
 use WHMCS\Database\Capsule;
 use WHMCS\Module\Server\CustomAction;
+use WHMCS\Service\Status;
 use WHMCS\Module\Server\CustomActionCollection;
 
 if (!defined('WHMCS')) {
@@ -114,6 +115,7 @@ function hostinger_UsageUpdate(array $params): void
 
     $services = Capsule::table('tblhosting')
         ->where('server', $params['serverid'])
+        ->whereIn('domainstatus', [Status::ACTIVE, Status::SUSPENDED])
         ->get();
 
     foreach ($services as $service) {
@@ -276,7 +278,8 @@ function isHostingerAutoRenewalOff(BillingSubscriptionsApi $apiClient, string $s
         ], true);
     }
 
-    return false;
+    // A subscription the account no longer lists has ended and cannot renew.
+    return true;
 }
 
 /**
@@ -284,7 +287,18 @@ function isHostingerAutoRenewalOff(BillingSubscriptionsApi $apiClient, string $s
  */
 function isHostingerVirtualMachineStopped(VPSVirtualMachineApi $apiClient, int $virtualMachineId): bool
 {
-    return in_array($apiClient->getVirtualMachineDetailsV1($virtualMachineId)->getState(), [
+    try {
+        $state = $apiClient->getVirtualMachineDetailsV1($virtualMachineId)->getState();
+    } catch (ApiException $e) {
+        // A virtual machine that no longer exists is as stopped as it gets.
+        if ($e->getResponse()?->getStatusCode() === 404) {
+            return true;
+        }
+
+        throw $e;
+    }
+
+    return in_array($state, [
         VPSV1VirtualMachineVirtualMachineResource::STATE_STOPPED,
         VPSV1VirtualMachineVirtualMachineResource::STATE_STOPPING,
         VPSV1VirtualMachineVirtualMachineResource::STATE_SUSPENDED,

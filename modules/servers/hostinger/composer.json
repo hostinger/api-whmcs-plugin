@@ -11,7 +11,8 @@
     "platform": {
       "php": "8.2.0"
     },
-    "optimize-autoloader": true
+    "optimize-autoloader": true,
+    "classmap-authoritative": true
   },
   "license": "MIT"
 }

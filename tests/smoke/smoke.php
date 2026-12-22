@@ -265,6 +265,13 @@ check('Terminate again: renewal already off, VM already stopped', [
     ['GET', $vmPath, 200, vm(['state' => 'stopped'])],
 ], fn () => hostinger_TerminateAccount(params()), 'expectSuccess');
 
+check('Terminate a service whose subscription and VM are already gone', [
+    ['DELETE', '/api/billing/v1/subscriptions/sub-1001/auto-renewal/disable', 404, $error],
+    ['GET', '/api/billing/v1/subscriptions', 200, [subscription(['id' => 'sub-other'])]],
+    ['POST', "{$vmPath}/stop", 404, $error],
+    ['GET', $vmPath, 404, $error],
+], fn () => hostinger_TerminateAccount(params()), 'expectSuccess');
+
 check('Terminate fails while renewal stays on', [
     ['DELETE', '/api/billing/v1/subscriptions/sub-1001/auto-renewal/disable', 500, $error],
     ['GET', '/api/billing/v1/subscriptions', 200, [subscription()]],
@@ -325,9 +332,10 @@ if (hostingerHourlyMetricsMissMonthStart($realNow)) {
 }
 $cronExchanges[] = ['GET', '/api/vps/v2/virtual-machines/1002/metrics', 500, $error];
 Capsule::$tables['tblhosting'] = [
-    (object) ['id' => 7, 'server' => 1, 'subscriptionid' => '1001', 'bwusage' => 5, 'diskusage' => 5],
-    (object) ['id' => 8, 'server' => 1, 'subscriptionid' => '', 'bwusage' => 5, 'diskusage' => 5],
-    (object) ['id' => 9, 'server' => 1, 'subscriptionid' => '1002', 'bwusage' => 5, 'diskusage' => 5],
+    (object) ['id' => 7, 'server' => 1, 'domainstatus' => 'Active', 'subscriptionid' => '1001', 'bwusage' => 5, 'diskusage' => 5],
+    (object) ['id' => 8, 'server' => 1, 'domainstatus' => 'Active', 'subscriptionid' => '', 'bwusage' => 5, 'diskusage' => 5],
+    (object) ['id' => 9, 'server' => 1, 'domainstatus' => 'Suspended', 'subscriptionid' => '1002', 'bwusage' => 5, 'diskusage' => 5],
+    (object) ['id' => 10, 'server' => 1, 'domainstatus' => 'Terminated', 'subscriptionid' => '1003', 'bwusage' => 5, 'diskusage' => 5],
 ];
 check('Usage update cron: one update per service, a failing VM is skipped', $cronExchanges, function () {
     hostinger_UsageUpdate(params());
@@ -338,7 +346,7 @@ check('Usage update cron: one update per service, a failing VM is skipped', $cro
     if ($rows[0]->bwusage !== 4.0 || $rows[0]->diskusage !== 1024.0) {
         return 'service 7 not updated: ' . json_encode($rows[0]);
     }
-    if ($rows[1]->bwusage !== 5 || $rows[2]->bwusage !== 5 || $rows[2]->diskusage !== 5) {
+    if ($rows[1]->bwusage !== 5 || $rows[2]->bwusage !== 5 || $rows[2]->diskusage !== 5 || $rows[3]->bwusage !== 5) {
         return 'skipped or failing services changed: ' . json_encode($rows);
     }
 
